@@ -28,6 +28,38 @@ O estado de carregamento adicionado inicialmente foi removido depois que uma aba
 
 Nenhuma migração ou comando de alteração do banco foi executado.
 
+## Abertura progressiva da ficha — TASK-20261016-character-open-performance
+
+### Baseline reproduzível
+
+- Ambiente: `next dev`, navegação da campanha para `/campanhas/[id]/mestre/personagens/[characterId]`, banco remoto configurado no secret local.
+- Primeira abertura já registrada: 4,5 s, aproximadamente 1,8 s de compilação e 2,7 s de código da aplicação.
+- Rota compilada: cerca de 2,7 s de código da aplicação; em observações anteriores, a ficha completa variou de 1,7 a 6,5 s.
+- Imagens privadas foram medidas separadamente porque chegaram a 4,1 s e não devem ser confundidas com o tempo de resposta da página.
+
+### Alteração
+
+- Um `loading.tsx` específico torna a navegação dinâmica imediata e parcialmente prefetchável. O fallback é genérico: não recebe nome da campanha, personagem ou qualquer dado privado antes da autorização.
+- A resposta essencial seleciona apenas os campos usados por Identidade/Condição e restringe a lista de usuários ao dono e aos membros ativos da campanha.
+- Inventário, imagem de corpo inteiro e catálogo do Arsenal são consultados dentro do limite de streaming de Equipamento. Habilidades usam outro limite. Essas consultas só são criadas depois que a página validou sessão e permissão de gerenciamento.
+- `overrides` permanece na resposta essencial porque o formulário atual salva esse documento como uma unidade; adiá-lo sem separar a persistência poderia perder campos de Condição. As abas futuras continuam disponíveis sem bloquear Identidade.
+- Salvar antes do término do streaming de Habilidades preserva as habilidades existentes no servidor em vez de interpretar a ausência do campo como uma lista vazia.
+
+### Depois
+
+- Desenvolvimento, rota compilada, duas recargas completas: Identidade utilizável em 1,565–2,345 s. Na medição conjunta, Equipamento ficou completo em 1,949 s.
+- Produção local (`next build` + `next start`), duas recargas: Identidade em 2,258–3,765 s e Equipamento em 2,556–4,077 s.
+- A variação de produção confirma que a latência do banco remoto domina parte do tempo. O ganho garantido desta task é a resposta visual imediata e a remoção de catálogo/inventário/habilidades do caminho crítico da Identidade; não há promessa de tempo fixo de rede.
+- A interface foi conferida em desktop e em viewport de 390 × 844 px. O estado de erro oferece repetição e retorno à Biblioteca.
+
+### Verificações
+
+- `npx tsc --noEmit` — passou.
+- `npm test` — 6 testes passaram.
+- `npm run prisma:validate` — passou; nenhum DDL foi executado.
+- `npm run build` — passou fora do sandbox após duas tentativas internas falharem com `EPERM` no cache `.next` mantido pelo Windows/OneDrive.
+- Navegação no navegador — Identidade, Equipamento e Habilidades abriram; o fallback protegido foi observado no build de produção; a versão móvel não apresentou bloqueio de conteúdo.
+
 ## Equipamento e abertura do aventureiro
 
 - O cartão do aventureiro passa a solicitar a ficha antecipadamente em produção por meio do prefetch do Next.js. No servidor de desenvolvimento, a compilação sob demanda ainda pode causar espera.
