@@ -14,7 +14,7 @@
 
 ## Estrutura e conteúdo
 
-A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, e o estado sem imagem mantém o mesmo espaço visual. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. As demais seções aparecem na aba correspondente. Há um comando para salvar a ficha.
+A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, e o estado sem imagem mantém o mesmo espaço visual. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. Condição organiza métricas de combate, perícias em tabela, proficiências separadas, inspiração, salvaguardas contra morte, deslocamento em metros, bônus com sinal explícito e dado de vida por opções. As demais seções aparecem na aba correspondente. Há um comando para salvar a ficha.
 
 Equipamento mostra slots, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. Armas podem ser destinadas aos conjuntos principal ou secundário e a slots de uma ou duas mãos; itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
 
@@ -23,10 +23,6 @@ Equipamento mostra slots, a mochila do personagem, itens do Arsenal que podem se
 Esta seção registra a direção solicitada para os itens ainda não implementados:
 
 - A abertura da ficha a partir da campanha deve ter menor tempo de espera e um estado de carregamento confiável enquanto os dados autorizados são obtidos.
-- Perícias e proficiências deixam de ser um único texto corrido. Perícias devem usar uma estrutura tabular legível; proficiências permanecem separadas, com apresentação própria.
-- Inspiração heroica, sucessos contra a morte e falhas contra a morte formam um bloco visual coeso, legível e mais agradável. Inspiração deve receber ajuda contextual, pois sua regra ainda precisa ser validada em fonte aberta/licenciada.
-- Bônus de proficiência é exibido com sinal explícito, por exemplo `+2`; deslocamento é exibido com a unidade `m` sem exigir que o usuário a digite.
-- Dados de Vida deixam de ser texto livre e passam a usar opções compatíveis com os dados de classe adotados pela ficha. A representação de personagens multiclasse permanece pendente.
 - Cada conjunto de armas tem um único título (`Mão principal` e `Mão secundária`) sobre dois slots lado a lado. A posição esquerda representa a mão 1 e a direita, a mão 2, evitando rótulos longos dentro dos quadrados.
 - A mochila recebe busca textual e filtros de itens, incluindo um estado de nenhum resultado, sem alterar o inventário persistido.
 - O botão `Salvar ficha` é removido quando o salvamento automático estiver implementado. Cada edição deve indicar estado de salvamento, sucesso e erro sem perder alterações silenciosamente.
@@ -68,10 +64,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 - Investigar a disponibilidade/latência do banco remoto; o streaming reduz o bloqueio da Identidade, mas não controla o tempo total das consultas remotas.
 - Sincronizar no Figma o estado protegido de carregamento e os demais estados atuais da ficha após o inventário de paridade.
-- Definir as colunas e os campos editáveis da tabela de perícias conforme a ficha D&D 5e revisão 2024 e as fontes que podem ser usadas.
-- Confirmar quais proficiências serão estruturadas (idiomas, ferramentas, armas e armaduras) e quais aceitarão texto complementar.
-- Validar a regra e o texto de ajuda de Inspiração heroica sem reproduzir material proprietário.
-- Definir Dados de Vida para personagem de uma única classe e para multiclasse antes de substituir o campo livre.
+- Definir suporte de multiclasse para Dados de Vida; a primeira versão oferece as opções de dado para personagens de uma única classe.
 - Definir debounce, indicador de estado, tratamento de conflito e recuperação de erro do salvamento automático.
 - Definir a taxonomia de truques, magias, características de classe/espécie/antecedente, talentos e recursos, além da política para conteúdo homebrew.
 
@@ -79,6 +72,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 | Data | Task | Mudança entregue |
 |---|---|---|
+| 2026-10-16 | PER-004 | Condição estruturada com métricas, perícias, proficiências, inspiração, morte, bônus, deslocamento e opções de dado de vida. |
 | 2026-10-16 | PER-003 | Retrato alinhado ao cartão de campos no desktop, sem deformação, com placeholder equivalente e composição horizontal responsiva. |
 | 2026-10-16 | PER-002 | Estado protegido de carregamento e erro recuperável; dados essenciais primeiro; Equipamento e Habilidades com streaming próprio. |
 | 2026-10-16 | PER-001 | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |

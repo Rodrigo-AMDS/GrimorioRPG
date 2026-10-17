@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ConditionEditor } from "@/components/condition-editor";
 
 type ItemKind = "WEAPON" | "ARMOR" | "GEAR" | "DOCUMENT" | "CONSUMABLE" | "TREASURE";
 type Item = { name: string; quantity: number; description: string; equipped: boolean; kind?: ItemKind; slot?: string; imageUrl?: string; damage?: string; damageType?: string; documentUrl?: string };
@@ -9,6 +10,10 @@ const clean = (value: unknown): SheetDetails => value && typeof value === "objec
 const emptyItem = (): Item => ({ name: "", quantity: 1, description: "", equipped: false, kind: "GEAR", slot: "MOCHILA" });
 
 export function SheetDetailsEditor({ initial, mode = "condition" }: { initial: unknown; mode?: "condition" | "equipment" }) {
+  return mode === "condition" ? <ConditionEditor initial={initial} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
+}
+
+function EquipmentDetailsEditor({ initial, mode = "equipment" }: { initial: unknown; mode?: "equipment" }) {
   const [details, setDetails] = useState<SheetDetails>(() => ({ ...clean(initial), equipment: clean(initial).equipment?.length ? clean(initial).equipment : [emptyItem()] }));
   const [selectedIndex, setSelectedIndex] = useState(0); const skillsRef = useRef<HTMLTextAreaElement>(null); useLayoutEffect(() => { const area = skillsRef.current; if (!area) return; const resize = () => { area.style.height = "0px"; area.style.height = `${area.scrollHeight}px`; }; resize(); const frame = requestAnimationFrame(resize); const observer = new ResizeObserver(resize); observer.observe(area); return () => { cancelAnimationFrame(frame); observer.disconnect(); }; }, [details.skills]);
   const payload = useMemo(() => JSON.stringify(details), [details]);

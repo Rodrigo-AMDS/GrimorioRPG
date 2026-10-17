@@ -4,8 +4,8 @@
 
 ## Resumo
 
-- Planejadas: 6
-- Em andamento: 0
+- Planejadas: 5
+- Em andamento: 1
 - Em validação: 0
 - Bloqueadas: 0
 - Concluídas: 2
@@ -47,14 +47,19 @@
 - **Commit:** `fix(personagem): alinha retrato da identidade` (a criar).
 
 <a id="per-004"></a>
-## [ ] PER-004 — Estruturar a aba Condição
+## [x] PER-004 — Estruturar a aba Condição
 
-- **Status:** Planejada
+- **Status:** Concluída
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
 - **Objetivo:** organizar perícias, proficiências, inspiração, salvaguardas contra morte, bônus, deslocamento e Dados de Vida.
 - **Inclui:** tabela de perícias; proficiências separadas; bloco de inspiração/morte; sinal `+`; unidade `m`; opções válidas de Dados de Vida.
 - **Decisões pendentes:** multiclasse, categorias estruturadas e texto licenciado/aberto para ajuda contextual.
 - **Critérios de aceite:** valores armazenados sem decoração; operação acessível por teclado; regras pendentes aprovadas antes do código final.
-- **Commit:** a definir após aceite.
+- **Implementação:** a aba agora usa um editor dedicado para métricas, com deslocamento numérico e unidade visual `m`, bônus de proficiência com `+` apenas na apresentação, PVs separados, seletor de dado de vida, inspiração heroica e contadores de morte. As 18 perícias ficam em tabela com atributo, proficiência e bônus editável; idiomas, ferramentas, armas e armaduras ficam em campos separados. O payload continua sendo enviado pelo mesmo `sheetJson`, sem mudança de contrato de persistência.
+- **Revisão lógica:** não houve DDL, query, mudança de autorização ou alteração de isolamento. A anotação textual legada de perícias é descartada deliberadamente, conforme solicitado, para que a ficha seja reescrita nos campos estruturados; o salvamento existente e os demais dados permanecem intactos. Os controles são nativos, com rótulos/legendas acessíveis. O layout foi verificado sem overflow no desktop e em 390 px; multiclasse e categorias estruturadas permanecem explicitamente fora desta entrega.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test` (6 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou); navegador em desktop (métricas, tabela com 18 perícias, quatro proficiências e bloco de inspiração/morte); navegador em 390 px (colunas empilhadas, sem overflow horizontal). `npm run lint` continua bloqueado pela ausência de `eslint.config.*` compatível com ESLint 9; `npm run build` continua limitado pelo `EPERM` do OneDrive ao limpar `.next`.
+- **Validação do usuário:** aceita pelo usuário em 16/10/2026; anotação legada removida conforme solicitado.
+- **Commit:** `feat(personagem): estrutura aba condição` (a criar).
 
 <a id="per-005"></a>
 ## [ ] PER-005 — Organizar conjuntos de mãos
