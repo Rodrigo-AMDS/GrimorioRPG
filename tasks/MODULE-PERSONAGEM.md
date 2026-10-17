@@ -62,14 +62,18 @@
 - **Commit:** `feat(personagem): estrutura aba condição` (a criar).
 
 <a id="per-005"></a>
-## [ ] PER-005 — Organizar conjuntos de mãos
+## [x] PER-005 — Organizar conjuntos de mãos
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Objetivo:** criar conjuntos compactos `Mão principal` e `Mão secundária`, cada um com dois slots lado a lado.
-- **Inclui:** vazio, item, duas mãos, rótulos acessíveis e prevenção de overflow.
+- **Inclui:** vazio, item, duas mãos, dois anéis, iluminação, rótulos acessíveis, símbolos contextuais e prevenção de overflow.
 - **Não inclui:** renomear slots persistidos ou alterar regras mecânicas sem decisão específica.
 - **Critérios de aceite:** ordem esquerda/direita consistente; nomes/imagens contidos; conflitos de duas mãos preservados.
-- **Commit:** a definir após aceite.
+- **Implementação:** os slots de armas agora são apresentados em dois conjuntos nomeados, `Mão principal` e `Mão secundária`, com `Mão 1` e `Mão 2` lado a lado. O quadro também exibe `Anel 1`, `Anel 2` e `Iluminação`, com ícones vetoriais específicos por categoria e vazios discretos. A composição vertical mantém o personagem no eixo central, posiciona a CA diretamente abaixo dele e os conjuntos de mãos no nível seguinte. A ação continua usando os mesmos identificadores persistidos (`PRIMARY_*`, `SECONDARY_*` e anéis), incluindo a resolução visual de itens de duas mãos.
+- **Revisão lógica:** a alteração é de composição e rótulos; não muda autorização, persistência, regras de conflito, atualização otimista ou ações do servidor. O slot de iluminação fica bloqueado até que o enum `EquipmentSlot` tenha um valor persistido aprovado; nenhuma tentativa inválida é enviada ao servidor. Os slots de armadura, mochila, inspeção, arrastar e equipar permanecem separados. Os controles continuam sendo botões nativos e os conjuntos têm títulos associados por `aria-labelledby`.
+- **Verificações:** `npx tsc --noEmit`; `npm test`; `git diff --check`; navegador desktop e 390 px, conferindo dois conjuntos, dois slots por conjunto, ordem esquerda/direita, item vazio, item equipado e ausência de overflow. `npm run lint` continua bloqueado pela ausência de `eslint.config.*` compatível com ESLint 9; `npm run build` permanece limitado pelo `EPERM` do OneDrive ao limpar `.next`.
+- **Validação do usuário:** aceita pelo usuário em 16/10/2026 após ajustes visuais iterativos; títulos, separação dos conjuntos, posição da CA, importação do corpo e painel separado da mochila conferidos.
+- **Commit:** `feat(personagem): organiza conjuntos de mãos` (a criar).
 
 <a id="per-006"></a>
 ## [ ] PER-006 — Buscar e filtrar a mochila

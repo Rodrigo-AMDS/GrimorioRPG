@@ -128,3 +128,48 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 @keyframes sheet-orbit{to{transform:rotate(360deg)}}@keyframes sheet-pulse{50%{opacity:.45;transform:scale(.92)}}@keyframes sheet-scan{from{transform:translateX(-120%)}to{transform:translateX(360%)}}
 @media(max-width:760px){.sheet-loading-shell{grid-template-columns:1fr}.sheet-loading-rail{display:none}.sheet-loading-main{padding:28px 18px}.sheet-loading-card{grid-template-columns:1fr;justify-items:center;padding:32px 24px;text-align:center}.sheet-loading-sigil{width:125px}.sheet-loading-copy strong{margin:auto}.sheet-loading-steps{justify-content:center}.sheet-route-error>div:last-child{width:min(100%,360px);flex-direction:column}.sheet-route-error .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.sheet-loading-sigil i,.sheet-loading-steps span:first-child i,.sheet-loading-preview i:after,.sheet-deferred>span{animation:none}}
+
+/* PER-005: conjuntos de mãos com título único e dois slots lado a lado. */
+.doll-hand-sets{position:absolute;z-index:6;left:50%;bottom:18px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:10px;width:min(390px,calc(100% - 32px));padding:10px;border:1px solid #806242;background:#120e10e8;box-shadow:0 10px 24px #0008}
+.doll-hand-sets section{min-width:0}.doll-hand-sets h3{margin:0 0 7px;text-align:center;font:400 13px Georgia,serif;color:#e6c68d}.doll-hand-sets section>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.doll-hand-sets .doll-slot{position:static;width:auto;height:62px;transform:none}.doll-hand-sets .doll-slot small{font-size:7px}.doll-hand-sets .doll-slot span{font-size:9px}
+@media(max-width:700px){.doll-hand-sets{bottom:12px;width:calc(100% - 20px);padding:7px;gap:6px}.doll-hand-sets h3{font-size:11px}.doll-hand-sets .doll-slot{height:52px;padding:3px}}
+
+/* Ajuste visual da PER-005: utilitários legíveis, CA separada e vazios com símbolo. */
+.doll-utility-slots{inset:18px 22px auto;display:grid;grid-template-columns:repeat(2,minmax(92px,1fr));grid-auto-rows:72px;gap:10px;height:auto;align-content:start}
+.doll-utility-slots .doll-slot{position:static;width:auto;height:72px;transform:none;padding:7px}.doll-utility-slots .doll-slot small{font-size:10px;letter-spacing:.08em}.doll-slot .slot-empty{display:grid;place-items:center;gap:2px}.doll-slot .slot-empty i{font-size:22px;line-height:1;color:#d9b77966;font-style:normal}.doll-slot .slot-empty b{font:400 11px Georgia,serif;color:#dfc18b}.doll-slot-locked{cursor:not-allowed;opacity:.68;border-style:dashed!important}.doll-slot-locked .slot-empty i{color:#d9b7799c}.doll-hand-sets{bottom:92px}.doll-hand-sets h3{font-size:15px}.doll-hand-sets .doll-slot small{font-size:10px}.doll-hand-sets .doll-slot .slot-empty i{font-size:20px}.ac-shield{bottom:16px!important}
+@media(max-width:700px){.doll-utility-slots{inset:16px 10px auto;grid-auto-rows:62px;gap:7px}.doll-utility-slots .doll-slot{height:62px}.doll-utility-slots .doll-slot small{font-size:8px}.doll-slot .slot-empty i{font-size:18px}.doll-slot .slot-empty b{font-size:9px}.doll-hand-sets{bottom:76px}.doll-hand-sets h3{font-size:12px}.ac-shield{bottom:10px!important}}
+
+/* PER-005 visual refinement: compact side rails, clear central figure and no overlaps. */
+.paper-doll{overflow:visible}
+.doll-utility-slots{inset:22px 18px auto;display:grid;grid-template-columns:130px minmax(180px,1fr) 130px;grid-template-rows:repeat(5,72px);gap:10px 18px;height:auto;align-content:start}
+.doll-utility-slots .doll-slot{position:static;grid-column:1;width:130px;height:72px;transform:none;padding:8px;background:#171113eF}
+.doll-utility-slots .doll-slot:nth-child(even){grid-column:3}.doll-utility-slots .doll-slot:nth-child(9){grid-column:1;grid-row:5}
+.doll-utility-slots .doll-slot small{font-size:10px;letter-spacing:.1em}.doll-utility-slots .doll-slot .slot-empty b{font-size:12px}.doll-utility-slots .doll-slot .slot-empty i{width:22px;height:22px;border:1px solid #c99d5d66;border-radius:50%;font-size:0;position:relative}.doll-utility-slots .doll-slot .slot-empty i:after{content:"";position:absolute;inset:6px;border:1px solid #c99d5d99;border-radius:50%}
+.doll-hand-sets{left:50%;bottom:20px;width:min(430px,calc(100% - 40px));padding:12px;gap:14px;background:#160f12f2}.doll-hand-sets h3{font-size:16px;margin-bottom:9px}.doll-hand-sets .doll-slot{height:64px}.doll-hand-sets .doll-slot .slot-empty i{font-size:0;width:20px;height:20px;border:1px solid #c99d5d88;border-radius:50%}.doll-hand-sets .doll-slot .slot-empty i:after{content:"";display:block;width:6px;height:6px;margin:6px;border:1px solid #c99d5d;border-radius:50%}
+.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:-220px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:8px 12px;font-size:10px;white-space:nowrap}
+.ac-shield{top:-155px!important;bottom:auto!important}
+@media(max-width:700px){.doll-utility-slots{inset:18px 10px auto;grid-template-columns:86px minmax(86px,1fr) 86px;grid-template-rows:repeat(5,58px);gap:7px}.doll-utility-slots .doll-slot{width:86px;height:58px;padding:5px}.doll-utility-slots .doll-slot small{font-size:8px}.doll-utility-slots .doll-slot .slot-empty b{font-size:9px}.doll-hand-sets{bottom:14px;width:calc(100% - 20px);padding:8px;gap:7px}.doll-hand-sets h3{font-size:12px}.doll-hand-sets .doll-slot{height:52px}.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:-175px;font-size:8px}.ac-shield{top:-115px!important}}
+
+/* Ícones de slot e CA no canto inferior direito do quadro. */
+.slot-empty i{width:auto!important;height:auto!important;border:0!important;border-radius:0!important;display:grid;place-items:center}.slot-glyph{width:25px;height:25px;fill:none;stroke:#d9b779b8;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}.doll-hand-sets .slot-glyph{width:20px;height:20px}.doll-figure .ac-shield{left:auto!important;right:-180px;top:auto!important;bottom:-40px!important}
+@media(max-width:700px){.doll-figure .ac-shield{right:-30px;bottom:-25px!important}}
+
+/* Hierarquia final: personagem alto, CA abaixo e mãos no último nível. */
+.inventory-stage{grid-template-rows:800px auto}.paper-doll{min-height:800px}.doll-figure,.doll-figure:has(.character-body-art){top:34%!important;height:430px}.doll-figure .ac-shield{left:50%!important;right:auto!important;top:calc(100% + 8px)!important;bottom:auto!important;transform:translateX(-50%)}.doll-hand-sets{bottom:2px;top:auto;width:min(380px,calc(100% - 56px));padding:8px;gap:8px}.doll-hand-sets h3{font-size:14px;margin-bottom:6px}.doll-hand-sets .doll-slot{height:54px}.slot-glyph{width:31px;height:31px;stroke-width:2.35;filter:drop-shadow(0 1px 1px #0008)}.doll-hand-sets .slot-glyph{width:23px;height:23px}
+@media(max-width:700px){.inventory-stage{grid-template-rows:700px auto}.paper-doll{min-height:700px}.doll-figure,.doll-figure:has(.character-body-art){top:27%!important;height:360px}.doll-figure .ac-shield{top:calc(100% + 4px)!important}.doll-hand-sets{bottom:0;width:calc(100% - 34px);padding:6px;gap:5px}.doll-hand-sets h3{font-size:11px}.doll-hand-sets .doll-slot{height:48px}.slot-glyph{width:25px;height:25px;stroke-width:2.2}}
+
+/* Separação estrutural: Equipamento e Mochila são painéis independentes. */
+.inventory-stage{display:grid;grid-template-columns:1fr;grid-template-rows:700px auto;gap:28px;min-height:0;border:0;background:transparent}
+.paper-doll{grid-row:1;min-height:700px;border:1px solid #806242;border-right:1px solid #806242;background:radial-gradient(ellipse at 50% 42%,#382021,#151012 72%)}
+.backpack{grid-row:2;min-height:190px;max-height:none;border:1px solid #806242;background:#100d0f;padding:20px}
+.item-preview-game{display:none}
+.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:calc(100% + 28px);left:calc(50% - 175px);right:auto;transform:none;padding:7px 10px;font-size:9px;white-space:nowrap}
+.doll-figure .ac-shield{top:calc(100% + 8px)!important}
+@media(max-width:700px){.inventory-stage{grid-template-rows:620px auto;gap:20px}.paper-doll{min-height:620px}.backpack{min-height:170px;padding:14px}.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:calc(100% + 20px);left:calc(50% - 125px);font-size:8px}}
+
+/* Refinamento final: separar visualmente os dois conjuntos e centralizar o upload entre CA e mãos. */
+.doll-hand-sets{width:min(430px,calc(100% - 48px));padding:0;gap:18px;border:0;background:transparent;box-shadow:none}
+.doll-hand-sets>section{flex:1;padding:10px;background:#160f12;border:1px solid #806242;box-shadow:0 8px 18px #0005}
+.doll-hand-sets h3{min-height:24px;margin:0 0 12px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15}.doll-hand-sets section>div{gap:9px;margin-top:2px}.doll-hand-sets .doll-slot{height:58px}
+.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:calc(100% + 74px);left:50%;transform:translateX(-50%)}
+@media(max-width:700px){.doll-hand-sets{width:calc(100% - 28px);gap:8px}.doll-hand-sets>section{padding:7px}.doll-hand-sets h3{min-height:20px;margin-bottom:8px;font-size:11px}.doll-hand-sets section>div{gap:5px;margin-top:0}.doll-hand-sets .doll-slot{height:48px}.doll-figure .body-upload,.doll-figure:has(.character-body-art) .body-upload{top:calc(100% + 74px);left:50%;transform:translateX(-50%)}}
