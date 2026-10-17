@@ -2,7 +2,7 @@
 
 > Estado: atual, com evolução planejada
 > Última atualização: 2026-10-16
-> Tasks relacionadas: [desempenho](../../tasks/TASK-20261016-character-open-performance.md), [retrato](../../tasks/TASK-20261016-character-identity-portrait.md), [condição](../../tasks/TASK-20261016-character-condition-organization.md), [mãos](../../tasks/TASK-20261016-character-equipment-hands.md), [mochila](../../tasks/TASK-20261016-character-backpack-search.md), [salvamento automático](../../tasks/TASK-20261016-character-autosave.md) e [habilidades](../../tasks/TASK-20261016-character-feature-catalog.md)
+> Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição](../../tasks/MODULE-PERSONAGEM.md#per-004), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008) e [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009)
 
 ## Identificação
 
@@ -14,16 +14,15 @@
 
 ## Estrutura e conteúdo
 
-A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais e atributos; as demais seções aparecem na aba correspondente. Há um comando para salvar a ficha.
+A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, e o estado sem imagem mantém o mesmo espaço visual. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. As demais seções aparecem na aba correspondente. Há um comando para salvar a ficha.
 
 Equipamento mostra slots, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. Armas podem ser destinadas aos conjuntos principal ou secundário e a slots de uma ou duas mãos; itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
 
 ## Evolução planejada
 
-Esta seção registra a direção solicitada, ainda não implementada:
+Esta seção registra a direção solicitada para os itens ainda não implementados:
 
 - A abertura da ficha a partir da campanha deve ter menor tempo de espera e um estado de carregamento confiável enquanto os dados autorizados são obtidos.
-- Em Identidade, o retrato deve ser redimensionado para alinhar sua altura ao cartão de descrição posicionado à esquerda, preservando proporção e evitando cortes inadequados.
 - Perícias e proficiências deixam de ser um único texto corrido. Perícias devem usar uma estrutura tabular legível; proficiências permanecem separadas, com apresentação própria.
 - Inspiração heroica, sucessos contra a morte e falhas contra a morte formam um bloco visual coeso, legível e mais agradável. Inspiração deve receber ajuda contextual, pois sua regra ainda precisa ser validada em fonte aberta/licenciada.
 - Bônus de proficiência é exibido com sinal explícito, por exemplo `+2`; deslocamento é exibido com a unidade `m` sem exigir que o usuário a digite.
@@ -61,7 +60,7 @@ Esta seção registra a direção solicitada, ainda não implementada:
 ## Requisitos de qualidade
 
 - Acessibilidade e teclado: ações são controles de botão; avisos usam `status` ou `alert`.
-- Responsividade: comportamento visual responsivo ainda precisa de conferência no Figma/navegador em larguras alvo.
+- Responsividade: a Identidade mantém campos e retrato lado a lado no desktop, com bases alinhadas; em até 760 px, os blocos são empilhados e o retrato usa proporção horizontal sem deformar a imagem.
 - Desempenho percebido/medido: o estado protegido aparece durante a espera. Em duas recargas de desenvolvimento com a rota compilada, Identidade ficou utilizável em 1,565–2,345 s; Equipamento completo ficou disponível em 1,949 s na medição conjunta. Em produção local, Identidade variou de 2,258–3,765 s e Equipamento de 2,556–4,077 s, evidenciando a variação do banco remoto. Consulte `docs/PERFORMANCE.md`.
 - Testes e verificações: `npx tsc --noEmit`; `npm test`; `npm run prisma:validate`; `npm run build`; navegação, streaming das abas e largura de 390 px verificados no navegador. Testes de autorização entre campanhas e sigilo de assets continuam obrigatórios conforme `AGENTS.md`.
 
@@ -80,6 +79,7 @@ Esta seção registra a direção solicitada, ainda não implementada:
 
 | Data | Task | Mudança entregue |
 |---|---|---|
-| 2026-10-16 | TASK-20261016-character-open-performance | Estado protegido de carregamento e erro recuperável; dados essenciais primeiro; Equipamento e Habilidades com streaming próprio. |
-| 2026-10-16 | TASK-20261016-character-equipment-feedback | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |
+| 2026-10-16 | PER-003 | Retrato alinhado ao cartão de campos no desktop, sem deformação, com placeholder equivalente e composição horizontal responsiva. |
+| 2026-10-16 | PER-002 | Estado protegido de carregamento e erro recuperável; dados essenciais primeiro; Equipamento e Habilidades com streaming próprio. |
+| 2026-10-16 | PER-001 | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |
 | 2026-10-16 | Tasks de evolução da ficha | Direção de produto registrada; nenhuma implementação realizada. |
