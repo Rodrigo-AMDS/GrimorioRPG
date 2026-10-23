@@ -16,14 +16,13 @@
 
 A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, e o estado sem imagem mantém o mesmo espaço visual. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. Condição organiza métricas de combate, perícias em tabela, proficiências separadas, inspiração, salvaguardas contra morte, deslocamento em metros, bônus com sinal explícito e dado de vida por opções. As demais seções aparecem na aba correspondente. Há um comando para salvar a ficha.
 
-Equipamento mostra slots, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. Armas podem ser destinadas aos conjuntos principal ou secundário; cada conjunto exibe um único título e dois slots lado a lado para mão 1 e mão 2. Há também dois slots de anel e um quadrado de iluminação com símbolo contextual; o slot de iluminação aguarda a extensão do enum persistido antes de aceitar gravação. Itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
+Equipamento mostra slots, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. Armas podem ser destinadas aos conjuntos principal ou secundário; cada conjunto exibe um único título e dois slots lado a lado para mão 1 e mão 2. Há também dois slots de anel e um quadrado de iluminação com símbolo contextual; o slot de iluminação aguarda a extensão do enum persistido antes de aceitar gravação. A mochila oferece busca por nome, filtro por tipo, contagem filtrada e estados distintos de vazio e nenhum resultado. Itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
 
 ## Evolução planejada
 
 Esta seção registra a direção solicitada para os itens ainda não implementados:
 
 - A abertura da ficha a partir da campanha deve ter menor tempo de espera e um estado de carregamento confiável enquanto os dados autorizados são obtidos.
-- A mochila recebe busca textual e filtros de itens, incluindo um estado de nenhum resultado, sem alterar o inventário persistido.
 - O botão `Salvar ficha` é removido quando o salvamento automático estiver implementado. Cada edição deve indicar estado de salvamento, sucesso e erro sem perder alterações silenciosamente.
 - A aba Habilidades deixa de tratar todo conteúdo como uma habilidade genérica. Truques, magias e demais grupos definidos para a ficha ficam separados; conteúdos padronizados são cadastrados em catálogo próprio e vinculados ao personagem, de modo análogo a modelos do Arsenal e instâncias do inventário.
 

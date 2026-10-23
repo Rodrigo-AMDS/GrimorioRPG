@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 5
-- Em andamento: 1
+- Planejadas: 4
+- Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 2
+- Concluídas: 6
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -76,13 +76,18 @@
 - **Commit:** `feat(personagem): organiza conjuntos de mãos` (a criar).
 
 <a id="per-006"></a>
-## [ ] PER-006 — Buscar e filtrar a mochila
+## [x] PER-006 — Buscar e filtrar a mochila
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Objetivo:** localizar itens do inventário por texto e categoria sem alterar persistência.
 - **Inclui:** busca por nome, filtro por tipo, limpeza, contagem e estados distintos de mochila vazia/nenhum resultado.
 - **Critérios de aceite:** filtros combináveis; equipar, arrastar e inspecionar continuam funcionando; nenhum filtro altera autorização.
-- **Commit:** a definir após aceite.
+- **Implementação:** a mochila agora possui busca textual por nome, filtro por tipo, contagem filtrada e estado explícito para nenhum resultado. Os filtros são locais ao cliente, combináveis e não alteram o inventário recebido nem as ações de equipar, arrastar ou inspecionar.
+- **Revisão lógica:** a consulta autorizada e o inventário persistido permanecem inalterados; a filtragem só reduz a lista renderizada. Ao limpar os filtros, todos os itens disponíveis retornam. Mochila realmente vazia e busca sem correspondência exibem mensagens diferentes. Os controles têm rótulos acessíveis e funcionam por teclado.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test` (6 testes passaram); `git diff --check` (passou). `npm run lint` continua bloqueado pela ausência de `eslint.config.*` compatível com ESLint 9; `npm run build` permanece limitado pelo `EPERM` do OneDrive ao limpar `.next`.
+- **Validação do usuário:** abrir **Equipamento**, pesquisar por nome, combinar com tipo, limpar os filtros, confirmar a contagem e verificar os estados de mochila vazia e nenhum resultado.
+- **Validação do usuário:** aceita pelo usuário em 23/10/2026.
+- **Commit:** `feat(personagem): busca e filtra mochila` (a criar).
 
 <a id="per-007"></a>
 ## [ ] PER-007 — Salvamento automático da ficha
