@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 const tabs = [
   ["identity", "01", "Identidade"],
@@ -10,6 +10,74 @@ const tabs = [
 ] as const;
 
 export function SheetTabShell({ children }: { children: React.ReactNode }) {
+  const shellRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<(typeof tabs)[number][0]>("identity");
-  return <div className="sheet-tab-shell" data-active-tab={active}><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
+  const [status, setStatus] = useState<"pending" | "saving" | "saved" | "error">("saved");
+  const [errorMessage, setErrorMessage] = useState("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queuedRef = useRef<Record<string, FormDataEntryValue> | null>(null);
+  const savingRef = useRef(false);
+
+  const flush = async () => {
+    if (savingRef.current || !queuedRef.current || !shellRef.current) return;
+    const snapshot = queuedRef.current;
+    queuedRef.current = null;
+    savingRef.current = true;
+    setStatus("saving");
+    setErrorMessage("");
+    let failed = false;
+    try {
+      const pathParts = window.location.pathname.split("/");
+      const response = await fetch("/api/character-autosave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...snapshot, campaignId: pathParts[2], characterId: pathParts[5] }), credentials: "same-origin" });
+      const result = await response.json() as { ok: boolean; message?: string };
+      if (!response.ok || !result.ok) {
+        failed = true;
+        queuedRef.current = snapshot;
+        setErrorMessage(result.message || "Tente novamente.");
+        setStatus("error");
+      } else {
+        setStatus(queuedRef.current ? "pending" : "saved");
+      }
+    } catch {
+      failed = true;
+      queuedRef.current = snapshot;
+      setErrorMessage("Verifique sua conexão e tente novamente.");
+      setStatus("error");
+    } finally {
+      savingRef.current = false;
+      if (!failed && queuedRef.current) void flush();
+    }
+  };
+
+  const queueCurrentForm = (event: Event) => {
+    const target = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+    if (!target || target.type === "file" || !shellRef.current) return;
+    const form = shellRef.current.closest("form");
+    if (!form) return;
+    const data = new FormData(form);
+    for (const key of data.keys()) if (key.startsWith("$ACTION_")) data.delete(key);
+    queuedRef.current = Object.fromEntries(data.entries());
+    setStatus("pending");
+    setErrorMessage("");
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => void flush(), 800);
+  };
+
+  useEffect(() => {
+    const form = shellRef.current?.closest("form");
+    if (!form) return;
+    const preventSubmit = (event: Event) => event.preventDefault();
+    form.addEventListener("input", queueCurrentForm);
+    form.addEventListener("change", queueCurrentForm);
+    form.addEventListener("submit", preventSubmit);
+    return () => {
+      form.removeEventListener("input", queueCurrentForm);
+      form.removeEventListener("change", queueCurrentForm);
+      form.removeEventListener("submit", preventSubmit);
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  });
+
+  const preventSubmit = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
+  return <div ref={shellRef} className="sheet-tab-shell" data-active-tab={active}><div className={`character-save-status character-save-status--${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite"><span>{status === "pending" ? "Alterações pendentes" : status === "saving" ? "Salvando…" : status === "error" ? `Não foi possível salvar — ${errorMessage}` : "Ficha salva"}</span>{status === "error" && <button type="button" onClick={() => void flush()}>Tentar novamente</button>}</div><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
 }

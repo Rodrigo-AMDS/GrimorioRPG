@@ -8,7 +8,7 @@
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 6
+- Concluídas: 7
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -90,20 +90,25 @@
 - **Commit:** `feat(personagem): busca e filtra mochila` (a criar).
 
 <a id="per-007"></a>
-## [ ] PER-007 — Salvamento automático da ficha
+## [x] PER-007 — Salvamento automático da ficha
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Objetivo:** remover o botão somente quando todos os campos tiverem autosave confiável e autorizado.
 - **Inclui:** debounce; estados pendente/salvando/salvo/erro; retry; proteção contra respostas fora de ordem; comportamento ao sair.
 - **Não inclui:** edição colaborativa em tempo real.
 - **Critérios de aceite:** nenhum campo atual fica sem persistência; digitação não salva por tecla; atraso não sobrescreve edição nova; servidor valida usuário, campanha, personagem e permissão.
 - **Dependência:** permite futuramente separar `overrides` do payload inicial sem risco de perda.
-- **Commit:** a definir após aceite.
+- **Implementação:** a ficha agora observa alterações de inputs, selects e áreas de texto; aguarda 800 ms sem nova edição; envia o payload completo em JSON para a rota privada `/api/character-autosave`; serializa gravações em voo; exibe `Alterações pendentes`, `Salvando…`, `Ficha salva` e erro com retry; o botão manual foi removido visualmente. A rota estática evita a colisão do Next com metadados de Server Action da página.
+- **Revisão lógica:** cada gravação refaz sessão, campanha, personagem, proprietário e permissão no servidor por meio de `updateCharacter`; a rota não expõe dados privados em falhas; alterações novas ficam enfileiradas enquanto uma gravação termina, impedindo que respostas fora de ordem atualizem a interface; falhas preservam o snapshot e oferecem nova tentativa; equipamento e uploads continuam usando suas próprias ações e não entram no autosave como arquivo.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test` (6 testes passaram); `git diff --check` (passou); navegador em ficha autenticada (status inicial `Ficha salva`, botão manual ausente); edição sem alteração final disparou `POST /api/character-autosave` com resposta `200` e concluiu em `Ficha salva`. `npm run build` foi tentado e permanece bloqueado pelo `EPERM` do OneDrive ao limpar `.next`. O Figma permanece desatualizado conforme `docs/FIGMA.md`; a mudança visual foi limitada ao indicador textual documentado na spec atual.
+- **Validação do usuário:** aceita pelo usuário em 23/10/2026; autosave confirmado na ficha autenticada.
+- **Fluxo para conferência:** na ficha aberta, altere um campo simples da Identidade ou Condição; confirme `Alterações pendentes`, depois `Salvando…` e `Ficha salva`; recarregue e confirme o valor persistido; faça duas alterações rápidas e confirme que o valor final permanece; simule uma falha de rede apenas se desejar conferir o alerta e `Tentar novamente`.
+- **Commit:** `feat(personagem): salva ficha automaticamente` (a criar).
 
 <a id="per-008"></a>
 ## [ ] PER-008 — Catálogo de habilidades, magias e recursos
 
-- **Status:** Planejada
+- **Status:** Em andamento
 - **Objetivo:** cadastrar modelos reutilizáveis por campanha e vinculá-los ao personagem, separando truques, magias e demais grupos aprovados.
 - **Inclui:** taxonomia aprovada, tela do Mestre, vínculos na mesma campanha e plano reversível para registros atuais.
 - **Não inclui:** copiar livros proprietários ou executar DDL remoto sem schema revisado, backup e aprovação explícita.
@@ -120,4 +125,16 @@
 - **Não inclui:** tornar assets públicos, compartilhar cache entre campanhas ou modificar originais sem estratégia de recuperação.
 - **Critérios de aceite:** gargalo comprovado; comparação antes/depois; autorização da campanha antes dos bytes; fallback não desloca layout; decisão documentada mesmo se a otimização não for viável.
 - **Verificações previstas:** navegador, tempos da rota privada, formatos suportados e testes de sigilo entre campanhas.
+- **Commit:** a definir após aceite.
+
+<a id="per-010"></a>
+## [ ] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
+
+- **Status:** Planejada
+- **Origem:** feedback do usuário após a conferência visual do equipamento.
+- **Objetivo:** usar uma biblioteca ou conjunto de ícones consistente para representar armas, armaduras, anéis, iluminação, documentos e demais categorias, removendo os símbolos improvisados que prejudicam o acabamento visual.
+- **Inclui:** inventário, slots equipados/vazios, inspeção, Arsenal e estados sem imagem; tamanhos, contraste, acessibilidade e responsividade.
+- **Não inclui:** imagens dos itens cadastrados, alteração de regras de equipamento ou mudança dos identificadores persistidos.
+- **Critérios de aceite:** ícones visualmente coerentes entre estados; nenhum símbolo textual usado como ícone principal; `aria-label`/texto auxiliar preservado; sem dependência de asset externo não autorizado; desktop e 390 px sem overflow.
+- **Dependência:** decidir se será adotada uma biblioteca existente, SVGs licenciados ou assets aprovados no inventário de Figma.
 - **Commit:** a definir após aceite.
