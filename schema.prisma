@@ -100,6 +100,12 @@ enum EquipmentSlot {
   SECONDARY_TWO_HANDS
 }
 
+enum FeatureCatalogKind {
+  ABILITY
+  SPELL
+  RESOURCE
+}
+
 model User {
   id            String @id @default(uuid()) @db.Uuid
   username      String @unique @db.VarChar(64)
@@ -135,6 +141,7 @@ model Campaign {
   members     CampaignMember[]
   characters  Character[]
   itemTemplates ItemTemplate[]
+  featureCatalogEntries FeatureCatalogEntry[]
   assets      Asset[]
   sessions    Session[]
   maps        GameMap[]
@@ -186,6 +193,8 @@ model Character {
   profileImage Asset? @relation("CharacterProfileImage", fields: [profileImageAssetId], references: [id])
   equipmentImage Asset? @relation("CharacterEquipmentImage", fields: [equipmentImageAssetId], references: [id])
   features    CharacterFeature[]
+  featureAssignments CharacterFeatureAssignment[]
+  personalFeatureCatalogEntries FeatureCatalogEntry[] @relation("PersonalFeatureCatalogEntries")
   resources   CharacterResource[]
   items       ItemInstance[]
   tokens      Token[]
@@ -221,6 +230,53 @@ model CharacterResource {
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   @@index([characterId])
   @@map("character_resources")
+}
+
+model FeatureCatalogEntry {
+  id          String @id @default(uuid()) @db.Uuid
+  campaignId  String @db.Uuid
+  ownerCharacterId String? @db.Uuid
+  kind        FeatureCatalogKind
+  name        String @db.VarChar(160)
+  description String? @db.Text
+  source      String? @db.VarChar(160)
+  level       Int?
+  school      String? @db.VarChar(80)
+  activation  String? @db.VarChar(80)
+  range       String? @db.VarChar(120)
+  duration    String? @db.VarChar(120)
+  concentration Boolean @default(false)
+  ritual      Boolean @default(false)
+  maxUses     Int?
+  recoveryRule String? @db.VarChar(120)
+  tags        Json @default("[]")
+  rules       Json @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  ownerCharacter Character? @relation("PersonalFeatureCatalogEntries", fields: [ownerCharacterId], references: [id], onDelete: Cascade)
+  assignments CharacterFeatureAssignment[]
+  @@unique([campaignId, kind, name, ownerCharacterId])
+  @@index([campaignId, kind, level])
+  @@index([ownerCharacterId, kind, level])
+  @@map("feature_catalog_entries")
+}
+
+model CharacterFeatureAssignment {
+  id             String @id @default(uuid()) @db.Uuid
+  characterId    String @db.Uuid
+  catalogEntryId String @db.Uuid
+  currentUses    Int?
+  maxUsesOverride Int?
+  prepared       Boolean @default(false)
+  sortOrder      Int @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  character      Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  catalogEntry   FeatureCatalogEntry @relation(fields: [catalogEntryId], references: [id], onDelete: Cascade)
+  @@unique([characterId, catalogEntryId])
+  @@index([characterId, sortOrder])
+  @@map("character_feature_assignments")
 }
 
 model Asset {

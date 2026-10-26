@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createHash, randomUUID } from "crypto";
 import { notFound, redirect } from "next/navigation";
 import { MasterShell } from "@/components/master-shell";
-import { FeatureEditor } from "@/components/feature-editor";
+import { CharacterFeatureCatalog } from "@/components/character-feature-catalog";
 import { SheetDetailsEditor } from "@/components/sheet-details-editor";
 import { SheetTabShell } from "@/components/sheet-tab-shell";
 import { EquipmentBoard } from "@/components/equipment-board";
@@ -135,8 +135,8 @@ async function EquipmentSection({ campaignId, characterId, armorClass, assignFro
 }
 
 async function FeaturesSection({ campaignId, characterId }: { campaignId: string; characterId: string }) {
-  const features = await prisma.characterFeature.findMany({ where: { characterId, character: { campaignId } }, select: { name: true, description: true, source: true, uses: true, maxUses: true }, orderBy: { sortOrder: "asc" } });
-  return <FeatureEditor initialFeatures={features.map((feature) => ({ name: feature.name, description: feature.description || "", source: feature.source || "", uses: feature.uses, maxUses: feature.maxUses }))} />;
+  const assignments = await prisma.characterFeatureAssignment.findMany({ where: { characterId, catalogEntry: { campaignId, ownerCharacterId: characterId } }, include: { catalogEntry: true }, orderBy: { sortOrder: "asc" } });
+  return <CharacterFeatureCatalog campaignId={campaignId} characterId={characterId} initialAssignments={assignments} />;
 }
 
 function DeferredSheetSection({ label }: { label: string }) {

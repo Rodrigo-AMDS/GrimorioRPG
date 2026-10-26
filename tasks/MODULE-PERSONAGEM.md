@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 4
+- Planejadas: 3
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 7
+- Concluídas: 8
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -106,14 +106,22 @@
 - **Commit:** `feat(personagem): salva ficha automaticamente` (a criar).
 
 <a id="per-008"></a>
-## [ ] PER-008 — Catálogo de habilidades, magias e recursos
+## [x] PER-008 — Habilidades, magias e recursos pessoais
 
-- **Status:** Em andamento
-- **Objetivo:** cadastrar modelos reutilizáveis por campanha e vinculá-los ao personagem, separando truques, magias e demais grupos aprovados.
-- **Inclui:** taxonomia aprovada, tela do Mestre, vínculos na mesma campanha e plano reversível para registros atuais.
-- **Não inclui:** copiar livros proprietários ou executar DDL remoto sem schema revisado, backup e aprovação explícita.
-- **Critérios de aceite:** suporte a múltiplos registros; autorização cruzada testada; categorias e fontes permitidas documentadas.
-- **Commit:** a definir após aceite.
+- **Status:** Concluída
+- **Objetivo:** tornar a aba Habilidades uma área pessoal, bonita e direta da ficha, separando habilidade, truque, magia e recurso sem compartilhar criação com outros personagens.
+- **Inclui:** novo painel pessoal, busca, grupos por tipo, modal de criação responsivo, campos adaptados ao tipo, truques de nível 0, magias de nível 1–9, preparo, concentração, ritual, componentes, escalonamento, usos, recuperação e remoção.
+- **Decisões aprovadas pelo usuário:** cada criação deve pertencer exclusivamente ao jogador/personagem selecionado; usar a estrutura de D&D sem reproduzir textos proprietários; não exibir registros legados; seguir a linguagem visual nova da ficha.
+- **Critérios de aceite:** suporte a múltiplos registros pessoais; nenhuma entrada de uma ficha aparece em outra; modal abre na aba Habilidades; campos de truque/magia/recurso são adequados; busca, usos e preparo persistem.
+- **Banco:** a migração inicial está em `prisma/migrations/20261023_feature_catalog/migration.sql`. A migração complementar `prisma/migrations/20261026_personal_character_features/migration.sql` adiciona `ownerCharacterId`, índice e FK para escopo pessoal; validada e aplicada sem `db push`, após autorização explícita do usuário.
+- **Revisão lógica:** a rota privada valida sessão, Mestre com `manage`, campanha e personagem antes de cada escrita. Criação grava entrada e vínculo na mesma transação, sempre com `ownerCharacterId` igual ao personagem da rota. Atualização de preparo/usos e remoção filtram campanha, personagem e proprietário da entrada, impedindo alteração cruzada. Usos negativos ou acima do máximo são rejeitados. A FK em cascata limpa o vínculo ao remover a entrada. A UI preserva dados digitados em erro, exibe mensagem recuperável e não envia textos de regras proprietários.
+- **Verificações:** `npx prisma generate --schema ./schema.prisma` (passou); `npx tsc --noEmit` (passou); `npm test` (3 arquivos, 6 testes passaram); `npx prisma validate --schema ./schema.prisma` (passou); `git diff --check` (passou). A rota nova respondeu `401` sem sessão, confirmando que não aceita escrita anônima. Prévia autenticada confirmou a aba vazia, botão, modal e os campos específicos de Truque (nível 0 bloqueado, escola, alcance, duração, componentes, teste, concentração, ritual e escalonamento). O servidor local está em `http://localhost:3000`.
+- **Ajuste desta validação:** botões de adicionar, salvar e cancelar receberam hierarquia visual, estados de foco/pressionamento e contraste reforçado. Preparo de magia e os controles `+`/`−` de usos agora atualizam otimisticamente: a ficha responde imediatamente, persiste em segundo plano e reverte apenas se o servidor retornar erro; versões por registro impedem respostas lentas de sobrescrever um clique mais recente.
+- **Ajuste desta validação (2):** o botão de cabeçalho `Adicionar à ficha` foi reduzido para uma ação compacta. A remoção deixa de usar a confirmação nativa do navegador e passa a abrir um modal próprio, com identificação do registro, explicação da consequência e ações claras de manter ou remover.
+- **Ajuste desta validação (3):** as ações do modal de remoção foram refinadas para um par compacto e equilibrado: `Voltar` é discreto e `Remover registro` recebe tratamento destrutivo sóbrio, com ícone, contraste e estados pressionados consistentes com a ficha.
+- **Para validação do usuário:** abra a ficha do Gustavo, entre em **04 Habilidades**, confirme o painel e o botão `Adicionar à ficha`. Crie um truque e confirme nível 0; crie uma magia e marque preparada; crie um recurso com usos e diminua/aumente o contador. Recarregue a página e confirme persistência. Abra outra ficha, se houver, e confirme que os registros não aparecem nela.
+- **Validação do usuário:** aceita em 26/10/2026 após os ajustes visuais dos botões e do modal de remoção.
+- **Commit:** `feat(personagem): cria habilidades pessoais` (a criar).
 
 <a id="per-009"></a>
 ## [ ] PER-009 — Investigar e acelerar a imagem da Identidade

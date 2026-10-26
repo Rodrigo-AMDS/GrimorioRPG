@@ -3,6 +3,7 @@ import Link from "next/link";
 export const masterSections = [
   ["comando", "▣", "Centro de Comando"],
   ["personagens", "♙", "Personagens"],
+  ["habilidades", "✧", "Habilidades"],
   ["bestiario", "♜", "Bestiário"],
   ["arsenal", "⚔", "Arsenal"],
   ["cartografia", "◇", "Cartografia"],
