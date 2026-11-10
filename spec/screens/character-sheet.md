@@ -2,7 +2,7 @@
 
 > Estado: atual, com evolução planejada
 > Última atualização: 2026-10-16
-> Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição](../../tasks/MODULE-PERSONAGEM.md#per-004), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008) e [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009)
+> Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição](../../tasks/MODULE-PERSONAGEM.md#per-004), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008), [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009) e [prioridade do retrato](../../tasks/MODULE-PERSONAGEM.md#per-012)
 
 ## Identificação
 
@@ -14,7 +14,7 @@
 
 ## Estrutura e conteúdo
 
-A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, e o estado sem imagem mantém o mesmo espaço visual. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. Condição organiza métricas de combate, perícias em tabela, proficiências separadas, inspiração, salvaguardas contra morte, deslocamento em metros, bônus com sinal explícito e dado de vida por opções. As demais seções aparecem na aba correspondente. Alterações são salvas automaticamente após uma pausa curta de digitação, com estados visíveis de pendência, salvamento, sucesso e erro recuperável.
+A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, é solicitada com prioridade alta e decodificação assíncrona; novos uploads grandes são reduzidos no navegador para uma versão WebP de até 768 px. O estado de carregamento/erro mantém o mesmo espaço visual e permite recuperação por novo upload. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. Condição organiza métricas de combate, perícias em tabela, proficiências separadas, inspiração, salvaguardas contra morte, deslocamento em metros, bônus com sinal explícito e dado de vida por opções. As demais seções aparecem na aba correspondente. Alterações são salvas automaticamente após uma pausa curta de digitação, com estados visíveis de pendência, salvamento, sucesso e erro recuperável.
 
 Equipamento mostra slots, resumo de carga, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. O resumo informa carga atual, capacidade máxima e estado normal/próximo/excedido; a capacidade usa os atributos/status persistidos do personagem e a regra de tamanho/Força aprovada para D&D 2024, enquanto pesos ausentes são explicitados. Armas podem ser destinadas aos conjuntos principal ou secundário; cada conjunto exibe um único título e dois slots lado a lado para mão 1 e mão 2. Há também dois slots de anel e um quadrado de iluminação com ícones dourados fornecidos pelo produto para capacete, amuleto, luva, anel, iluminação, capa, peitoral, bota e mãos; os ícones aparecem nos estados vazios e não alteram a persistência. O slot de iluminação aguarda a extensão do enum persistido antes de aceitar gravação. A mochila oferece busca por nome, filtro por tipo, contagem filtrada e estados distintos de vazio e nenhum resultado. Itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
 
@@ -25,6 +25,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - A abertura da ficha a partir da campanha deve ter menor tempo de espera e um estado de carregamento confiável enquanto os dados autorizados são obtidos.
 - O botão `Salvar ficha` foi removido. Cada edição aguarda 800 ms sem nova alteração, serializa a ficha completa e indica estado de salvamento, sucesso e erro sem perder alterações silenciosamente. Salvamentos em voo são serializados e uma nova edição fica enfileirada para evitar respostas fora de ordem.
 - A aba Habilidades deixa de tratar todo conteúdo como uma habilidade genérica. Truques, magias e demais grupos definidos para a ficha ficam separados; conteúdos padronizados são cadastrados em catálogo próprio e vinculados ao personagem, de modo análogo a modelos do Arsenal e instâncias do inventário.
+- Os quadrados dos slots de mãos serão ampliados para manter ícone, conteúdo e o estado “Vazio” integralmente dentro das bordas em desktop e 390 px.
 
 ## Estados
 
@@ -49,7 +50,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - **Dados lidos/escritos:** a primeira resposta lê somente os campos essenciais do personagem e os usuários ativos vinculados à campanha. Habilidades, itens do personagem, modelos do Arsenal e imagem de corpo inteiro são lidos separadamente para suas abas. Gravações permanecem inalteradas.
 - **Escopo de campanha/personagem:** consultas de item e personagem incluem campanha e personagem da rota.
 - **Checagem no servidor:** `currentSession` e `requireCampaignAccess(..., "manage")` antes da persistência.
-- **Arquivos/broadcasts envolvidos:** imagens são servidas por rota de asset privada e autorizada por campanha; esta tela não documenta broadcasts.
+- **Arquivos/broadcasts envolvidos:** imagens são servidas por rota de asset privada e autorizada por campanha; a rota usa cache privado revalidável por `ETag` e só responde 304 após a autorização; esta tela não documenta broadcasts.
 - **Dados que nunca podem ir ao cliente:** senha, hashes e segredos do Mestre.
 
 ## Requisitos de qualidade

@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 2
+- Planejadas: 3
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 11
+- Concluídas: 12
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -174,16 +174,20 @@
 - **Commit:** `2ccb88a feat(personagem): add inventory carrying capacity`.
 
 <a id="per-012"></a>
-## [ ] PER-012 — Acelerar carregamento do retrato da Identidade
+## [x] PER-012 — Acelerar carregamento do retrato da Identidade
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** novo relato de demora ao abrir a imagem de perfil ao entrar no personagem.
 - **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md`.
 - **Objetivo:** reduzir o tempo percebido até o retrato privado aparecer sem enfraquecer a autorização do asset.
 - **Inclui:** medir rota privada, tamanho/formato, cache, prioridade e fallback; preservar layout durante a espera.
 - **Não inclui:** tornar a imagem pública, compartilhar cache entre campanhas ou alterar o original sem estratégia de recuperação.
 - **Critérios de aceite:** baseline e comparação antes/depois; autorização antes dos bytes; fallback sem deslocamento; erro recuperável; desktop e 390 px.
-- **Commit:** a definir após aceite.
+- **Implementação:** retrato prioritário/eager com decodificação assíncrona, sem texto intermediário sobre a arte e fallback no mesmo espaço; novos uploads são reduzidos no navegador para até 768 px/WebP quando grandes; rota privada de asset consulta metadados antes da autorização, usa `ETag`/`304` e cache privado revalidável. A autorização por campanha continua ocorrendo antes da comparação de cache e dos bytes.
+- **Revisão lógica:** autorização permanece antes de qualquer resposta 304 ou conteúdo; o layout reserva o cartão durante carregamento/erro; upload continua usando preview local, otimização tem fallback para o arquivo original e pode ser repetido após falha; nenhum dado ou asset se torna público.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run` (9 testes); `npm run prisma:validate`; `git diff --check`. Medição de navegador da rota privada fica pendente para validação do usuário, pois a latência do banco remoto varia.
+- **Validação do usuário:** aprovada em 10/11/2026 após reimportação do retrato e nova abertura da ficha.
+- **Commit:** a definir após staging da entrega.
 
 <a id="per-013"></a>
 ## [ ] PER-013 — Remover contagem fracionada da mochila
@@ -205,4 +209,14 @@
 - **Inclui:** unidade consistente, validação de valores não negativos, persistência escopada à campanha e reflexo imediato no resumo de carga da PER-011.
 - **Não inclui:** alterar regras de capacidade, aplicar penalidades automáticas ou aceitar peso indefinido como zero silencioso.
 - **Banco:** avaliar primeiro o uso de JSON existente; qualquer DDL exige inspeção do schema, backup e aprovação explícita.
+- **Commit:** a definir após aceite.
+
+<a id="per-015"></a>
+## [ ] PER-015 — Ampliar quadrados dos slots de mãos
+
+- **Status:** Planejada
+- **Origem:** novo ajuste visual solicitado após validação do quadro de Equipamento.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** aumentar os quadrados de Mão 1 e Mão 2 para acomodar integralmente ícone, conteúdo e texto “Vazio” dentro do slot, sem corte ou sobreposição.
+- **Critérios de aceite:** os quatro slots de mãos exibem todo o conteúdo dentro das bordas; títulos dos conjuntos permanecem alinhados; desktop e 390 px sem transbordamento ou regressão dos demais slots.
 - **Commit:** a definir após aceite.
