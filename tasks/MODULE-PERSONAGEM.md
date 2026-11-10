@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 3
+- Planejadas: 2
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 12
+- Concluídas: 13
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -190,14 +190,18 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-013"></a>
-## [ ] PER-013 — Remover contagem fracionada da mochila
+## [x] PER-013 — Remover contagem fracionada da mochila
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** novo relato de que “2 de 5 itens” não representa a mochila e confunde a leitura.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** remover o texto fracionado do cabeçalho da mochila, mantendo busca, filtro e estados vazio/sem resultado.
 - **Critérios de aceite:** nenhum texto “X de Y itens” aparece; a quantidade visual da mochila continua clara sem alterar os dados; desktop e 390 px sem regressão.
-- **Commit:** a definir após aceite.
+- **Implementação:** a contagem fracionada foi removida visualmente do cabeçalho da mochila; busca, filtro, estados vazio/sem resultado e dados da mochila permanecem inalterados.
+- **Revisão lógica:** nenhuma consulta ou mutação foi alterada; o cabeçalho continua exibindo o título e as ferramentas; o estado vazio continua orientando a adição pelo Arsenal; o texto oculto não participa da acessibilidade visual.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run`; `git diff --check`. Conferir desktop e 390 px na validação manual.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Commit:** a definir após staging da entrega.
 
 <a id="per-014"></a>
 ## [ ] PER-014 — Definir peso dos itens na tela de Equipamento
