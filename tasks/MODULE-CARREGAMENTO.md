@@ -6,9 +6,9 @@
 
 - Planejadas: 1
 - Em andamento: 0
-- Em validação: 1
+- Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 1
+- Concluídas: 2
 
 <a id="load-001"></a>
 ## [x] LOAD-001 — Tela de carregamento ao abrir o Grimório
@@ -42,9 +42,9 @@
 - **Commit:** a definir após aceite.
 
 <a id="load-003"></a>
-## [ ] LOAD-003 — Acelerar abertura de campanha com transição protegida
+## [x] LOAD-003 — Acelerar abertura de campanha com transição protegida
 
-- **Status:** Em validação
+- **Status:** Concluída
 - **Origem:** pedido para que o clique em uma campanha mostre imediatamente uma tela de carregamento e reduza o tempo até a campanha abrir.
 - **Specs afetadas:** `spec/screens/campaign-loading.md`, `spec/system/security-and-data.md` e `spec/system/master-navigation.md`.
 - **Objetivo:** entregar feedback imediato ao clicar em uma campanha e reduzir o bloqueio até o conteúdo essencial autorizado estar disponível.
@@ -55,4 +55,5 @@
 - **Verificações executadas:** `npx tsc --noEmit` passou; `npm test -- --run` passou (3 arquivos, 6 testes); consulta da campanha reduzida a `id`, `name`, `ownerId` e dados mínimos de membros/personagens; `git diff --check` sem erro.
 - **Revisão lógica:** a autorização continua ocorrendo antes da renderização do conteúdo; o loading não recebe `campaignId` visual, nome ou contagens; sessão ausente mantém redirecionamento para `/entrar`; acesso cruzado continua bloqueado por `requireCampaignAccess`; o estado respeita teclado, 390 px e movimento reduzido via componente reutilizável.
 - **Fluxo para conferência:** na Biblioteca dos Mundos, clicar em uma campanha e confirmar o loading “ABRINDO A CAMPANHA” antes do arquivo; repetir com conexão lenta; confirmar que a campanha autorizada substitui o loading sem sobreposição e que uma campanha sem autorização não revela dados.
-- **Commit:** a definir após aceite.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Commit:** `a definir após aceite`.

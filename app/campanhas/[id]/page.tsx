@@ -12,9 +12,16 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const campaign = await prisma.campaign.findUnique({
     where: { id },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      ownerId: true,
       members: {
-        include: {
+        select: {
+          id: true,
+          userId: true,
+          role: true,
+          isActive: true,
           user: {
             select: {
               username: true,
