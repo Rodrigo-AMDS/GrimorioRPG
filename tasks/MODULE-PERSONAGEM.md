@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 4
-- Em andamento: 1
+- Planejadas: 3
+- Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 8
+- Concluídas: 10
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -139,16 +139,21 @@
 - **Commit:** `ec94ff7 perf(personagem): conclude identity image investigation`.
 
 <a id="per-010"></a>
-## [ ] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
+## [x] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** feedback do usuário após a conferência visual do equipamento.
 - **Objetivo:** usar uma biblioteca ou conjunto de ícones consistente para representar armas, armaduras, anéis, iluminação, documentos e demais categorias, removendo os símbolos improvisados que prejudicam o acabamento visual.
 - **Inclui:** inventário, slots equipados/vazios, inspeção, Arsenal e estados sem imagem; tamanhos, contraste, acessibilidade e responsividade.
+- **Implementação iniciada:** ícones fornecidos pelo usuário foram adicionados aos slots vazios de capacete, amuleto, luva, anel, iluminação, capa, peitoral, bota e mãos; os arquivos originais permanecem em `public/equipment-icons/`.
 - **Não inclui:** imagens dos itens cadastrados, alteração de regras de equipamento ou mudança dos identificadores persistidos.
 - **Critérios de aceite:** ícones visualmente coerentes entre estados; nenhum símbolo textual usado como ícone principal; `aria-label`/texto auxiliar preservado; sem dependência de asset externo não autorizado; desktop e 390 px sem overflow.
 - **Dependência:** decidir se será adotada uma biblioteca existente, SVGs licenciados ou assets aprovados no inventário de Figma.
-- **Commit:** a definir após aceite.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou (3 arquivos, 6 testes); os nove arquivos de ícone foram copiados para `public/equipment-icons/`; cada ícone fica em um quadro ampliado sem corte visível e a linha “Vazio” permanece dentro da borda abaixo da imagem.
+- **Revisão lógica:** os ícones aparecem apenas nos slots vazios; itens equipados continuam usando a imagem privada do item; regras de equipar/desequipar, autorização e persistência não foram alteradas; textos dos slots permanecem como nome acessível; a iluminação continua bloqueada para gravação.
+- **Fluxo para conferência:** abrir uma ficha, acessar Equipamento e conferir os slots vazios de capacete, amuleto, luva, anel, iluminação, capa, peitoral, bota e mãos; confirmar que o texto “Vazio” fica separado abaixo da imagem e que a tela não cria overflow em 390 px.
+- **Validação do usuário:** aprovada em 10/11/2026 após ajuste de espaçamento dos slots.
+- **Commit:** `a definir após aceite`.
 
 <a id="per-011"></a>
 ## [ ] PER-011 — Carga e capacidade de peso do inventário
