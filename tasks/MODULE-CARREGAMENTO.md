@@ -56,4 +56,4 @@
 - **Revisão lógica:** a autorização continua ocorrendo antes da renderização do conteúdo; o loading não recebe `campaignId` visual, nome ou contagens; sessão ausente mantém redirecionamento para `/entrar`; acesso cruzado continua bloqueado por `requireCampaignAccess`; o estado respeita teclado, 390 px e movimento reduzido via componente reutilizável.
 - **Fluxo para conferência:** na Biblioteca dos Mundos, clicar em uma campanha e confirmar o loading “ABRINDO A CAMPANHA” antes do arquivo; repetir com conexão lenta; confirmar que a campanha autorizada substitui o loading sem sobreposição e que uma campanha sem autorização não revela dados.
 - **Validação do usuário:** aprovada em 10/11/2026.
-- **Commit:** `a definir após aceite`.
+- **Commit:** `a60f9cf feat(loading): protect campaign opening transition`.
