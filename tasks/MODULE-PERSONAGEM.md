@@ -136,7 +136,7 @@
 - **Verificações realizadas:** medições antes/depois registradas em `docs/PERFORMANCE.md`; rota privada mantém autorização antes dos bytes e `Cache-Control: private`; fallback protegido e viewport móvel conferidos; nenhuma migração ou mudança de banco executada.
 - **Validação do usuário:** aprovada em 10/11/2026.
 - **Decisão:** a latência dominante permanece no banco remoto e na transferência privada; o carregamento progressivo reduz o bloqueio da Identidade sem tornar assets públicos.
-- **Commit:** `a definir após aceite`.
+- **Commit:** `ec94ff7 perf(personagem): conclude identity image investigation`.
 
 <a id="per-010"></a>
 ## [ ] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
