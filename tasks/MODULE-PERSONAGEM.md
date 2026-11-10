@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 2
+- Planejadas: 1
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 13
+- Concluídas: 14
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -204,16 +204,20 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-014"></a>
-## [ ] PER-014 — Definir peso dos itens na tela de Equipamento
+## [x] PER-014 — Definir peso dos itens na tela de Equipamento
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** complemento da PER-011 para permitir cadastrar e editar o peso unitário dos itens.
 - **Specs afetadas:** `spec/screens/character-sheet.md` e futura spec do Arsenal/inventário.
 - **Objetivo:** oferecer ao Mestre um campo explícito de peso nos modelos do Arsenal e, quando necessário, na instância manual.
 - **Inclui:** unidade consistente, validação de valores não negativos, persistência escopada à campanha e reflexo imediato no resumo de carga da PER-011.
 - **Não inclui:** alterar regras de capacidade, aplicar penalidades automáticas ou aceitar peso indefinido como zero silencioso.
 - **Banco:** avaliar primeiro o uso de JSON existente; qualquer DDL exige inspeção do schema, backup e aprovação explícita.
-- **Commit:** a definir após aceite.
+- **Implementação:** o Arsenal agora aceita peso unitário em libras com validação não negativa; a inspeção de cada instância na tela de Equipamento permite definir, atualizar ou limpar o peso manual, persistido em `customData.weight`; o resumo de carga continua calculando quantidade × peso.
+- **Revisão lógica:** ações de peso exigem sessão, permissão de gerenciamento, campanha e personagem corretos; valores inválidos são rejeitados; limpar o campo remove apenas o override da instância e permite voltar ao peso do modelo; nenhuma migração ou DDL foi executada.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run`; `npm run prisma:validate`; `git diff --check`. Conferir Arsenal, inspeção de item, resumo de carga e 390 px na validação manual.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Commit:** a definir após staging da entrega.
 
 <a id="per-015"></a>
 ## [ ] PER-015 — Ampliar quadrados dos slots de mãos
@@ -223,4 +227,14 @@
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** aumentar os quadrados de Mão 1 e Mão 2 para acomodar integralmente ícone, conteúdo e texto “Vazio” dentro do slot, sem corte ou sobreposição.
 - **Critérios de aceite:** os quatro slots de mãos exibem todo o conteúdo dentro das bordas; títulos dos conjuntos permanecem alinhados; desktop e 390 px sem transbordamento ou regressão dos demais slots.
+- **Commit:** a definir após aceite.
+
+<a id="per-016"></a>
+## [ ] PER-016 — Remover edição de peso da tela do personagem
+
+- **Status:** Planejada
+- **Origem:** novo pedido para deixar a definição de peso somente no Arsenal.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** retirar o formulário de peso da inspeção de itens do personagem, mantendo o cálculo da carga e o peso definido no modelo do Arsenal.
+- **Critérios de aceite:** nenhum campo ou botão de edição de peso aparece no Equipamento do personagem; resumo de carga continua correto; Arsenal permanece com a definição de peso; desktop e 390 px sem regressão.
 - **Commit:** a definir após aceite.
