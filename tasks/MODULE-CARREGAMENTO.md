@@ -4,16 +4,16 @@
 
 ## Resumo
 
-- Planejadas: 2
+- Planejadas: 1
 - Em andamento: 0
 - Em validação: 1
 - Bloqueadas: 0
-- Concluídas: 0
+- Concluídas: 1
 
 <a id="load-001"></a>
-## [ ] LOAD-001 — Tela de carregamento ao abrir o Grimório
+## [x] LOAD-001 — Tela de carregamento ao abrir o Grimório
 
-- **Status:** Em validação
+- **Status:** Concluída
 - **Origem:** pedido para que o clique em “Abrir Grimório”, após o login, e demais telas de carregamento sigam a experiência criada para a ficha do personagem.
 - **Objetivo:** exibir uma tela de carregamento imediatamente após o login, enquanto o usuário clica em “Abrir Grimório” e o painel é carregado.
 - **Inclui:** componente visual reutilizável; mensagem contextual; estados de erro/recuperação; desktop, mobile e movimento reduzido; transição sem salto para o painel.
@@ -25,7 +25,8 @@
 - **Verificações executadas:** `npx tsc --noEmit` passou; `npm test -- --run` passou (3 arquivos, 6 testes); `npm run build` compilou, tipou e gerou as páginas, mas terminou com `SecurityFatalError` do Next.js 16.4.0 por vulnerabilidade conhecida; `npm run lint` não executa porque falta `eslint.config.js` para ESLint 9.
 - **Revisão lógica:** o loading do login não recebe dados privados; o botão fica desabilitado durante a Server Action; `/painel/loading.tsx` aparece enquanto a rota protegida consulta a sessão/campanhas; falhas de credencial continuam neutras; o loading é substituído pela página pronta; `aria-live`, `aria-busy`, teclado, 390 px e movimento reduzido foram tratados.
 - **Fluxo para conferência:** em `/entrar`, preencher credenciais válidas e clicar em “ABRIR O GRIMÓRIO”; confirmar a troca imediata do botão para “ABRINDO O GRIMÓRIO…” e, durante uma conexão lenta, a tela protegida antes da Biblioteca dos Mundos. Repetir com credenciais inválidas e confirmar a mensagem neutra.
-- **Commit:** a definir após aceite.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Commit:** `eddcad8 feat(loading): show feedback while opening grimoire`.
 
 <a id="load-002"></a>
 ## [ ] LOAD-002 — Acelerar autenticação e entrada no painel
@@ -43,12 +44,15 @@
 <a id="load-003"></a>
 ## [ ] LOAD-003 — Acelerar abertura de campanha com transição protegida
 
-- **Status:** Planejada
+- **Status:** Em validação
 - **Origem:** pedido para que o clique em uma campanha mostre imediatamente uma tela de carregamento e reduza o tempo até a campanha abrir.
-- **Specs afetadas:** nova spec de tela para `/campanhas/[id]`, `spec/system/security-and-data.md` e `spec/system/master-navigation.md`.
+- **Specs afetadas:** `spec/screens/campaign-loading.md`, `spec/system/security-and-data.md` e `spec/system/master-navigation.md`.
 - **Objetivo:** entregar feedback imediato ao clicar em uma campanha e reduzir o bloqueio até o conteúdo essencial autorizado estar disponível.
 - **Inclui:** baseline de navegação e consultas da rota; seleção mínima e consultas paralelas quando seguras; prefetch controlado dos links de campanha; estado de carregamento reutilizável inspirado no arquivo protegido da ficha, com mensagem contextual, saída para o painel e recuperação; transição sem salto visual para o arquivo da campanha.
 - **Não inclui:** exibir nome, imagem, contagens, jogadores ou qualquer dado da campanha antes de a autorização no servidor terminar; simular porcentagem; alterar permissões, memberships ou dados da campanha.
 - **Critérios de aceite:** clicar numa campanha mostra imediatamente o estado protegido; usuários autorizados chegam ao conteúdo essencial com melhora mensurável; usuário sem sessão vai para `/entrar` e acesso negado não revela dados; espera persistente oferece voltar ao painel e tentar novamente; o loading respeita movimento reduzido, teclado e 390 px.
 - **Verificações previstas:** medições com rota aquecida e sem prefetch; acesso autorizado, sem sessão e cruzado entre campanhas; conexão lenta e falha de banco; navegador desktop/mobile; `prefers-reduced-motion`; confirmação de que o conteúdo final substitui o loading sem sobreposição.
+- **Verificações executadas:** `npx tsc --noEmit` passou; `npm test -- --run` passou (3 arquivos, 6 testes); consulta da campanha reduzida a `id`, `name`, `ownerId` e dados mínimos de membros/personagens; `git diff --check` sem erro.
+- **Revisão lógica:** a autorização continua ocorrendo antes da renderização do conteúdo; o loading não recebe `campaignId` visual, nome ou contagens; sessão ausente mantém redirecionamento para `/entrar`; acesso cruzado continua bloqueado por `requireCampaignAccess`; o estado respeita teclado, 390 px e movimento reduzido via componente reutilizável.
+- **Fluxo para conferência:** na Biblioteca dos Mundos, clicar em uma campanha e confirmar o loading “ABRINDO A CAMPANHA” antes do arquivo; repetir com conexão lenta; confirmar que a campanha autorizada substitui o loading sem sobreposição e que uma campanha sem autorização não revela dados.
 - **Commit:** a definir após aceite.
