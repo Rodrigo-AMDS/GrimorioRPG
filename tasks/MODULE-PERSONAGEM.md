@@ -4,8 +4,8 @@
 
 ## Resumo
 
-- Planejadas: 3
-- Em andamento: 0
+- Planejadas: 4
+- Em andamento: 1
 - Em validação: 0
 - Bloqueadas: 0
 - Concluídas: 8
@@ -124,16 +124,19 @@
 - **Commit:** `feat(personagem): cria habilidades pessoais` (a criar).
 
 <a id="per-009"></a>
-## [ ] PER-009 — Investigar e acelerar a imagem da Identidade
+## [x] PER-009 — Investigar e acelerar a imagem da Identidade
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** relato de demora perceptível no carregamento da imagem da aba Identidade.
 - **Objetivo:** medir separadamente autorização, leitura do asset, transferência, decodificação e pintura para decidir se a imagem pode aparecer mais rápido sem reduzir o sigilo.
 - **Inclui:** baseline com e sem cache; tamanho/formato reais; rota `/api/assets/[id]`; headers; possibilidade de variante otimizada, dimensões adequadas, compressão e carregamento prioritário controlado.
 - **Não inclui:** tornar assets públicos, compartilhar cache entre campanhas ou modificar originais sem estratégia de recuperação.
 - **Critérios de aceite:** gargalo comprovado; comparação antes/depois; autorização da campanha antes dos bytes; fallback não desloca layout; decisão documentada mesmo se a otimização não for viável.
 - **Verificações previstas:** navegador, tempos da rota privada, formatos suportados e testes de sigilo entre campanhas.
-- **Commit:** a definir após aceite.
+- **Verificações realizadas:** medições antes/depois registradas em `docs/PERFORMANCE.md`; rota privada mantém autorização antes dos bytes e `Cache-Control: private`; fallback protegido e viewport móvel conferidos; nenhuma migração ou mudança de banco executada.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Decisão:** a latência dominante permanece no banco remoto e na transferência privada; o carregamento progressivo reduz o bloqueio da Identidade sem tornar assets públicos.
+- **Commit:** `a definir após aceite`.
 
 <a id="per-010"></a>
 ## [ ] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
@@ -145,4 +148,18 @@
 - **Não inclui:** imagens dos itens cadastrados, alteração de regras de equipamento ou mudança dos identificadores persistidos.
 - **Critérios de aceite:** ícones visualmente coerentes entre estados; nenhum símbolo textual usado como ícone principal; `aria-label`/texto auxiliar preservado; sem dependência de asset externo não autorizado; desktop e 390 px sem overflow.
 - **Dependência:** decidir se será adotada uma biblioteca existente, SVGs licenciados ou assets aprovados no inventário de Figma.
+- **Commit:** a definir após aceite.
+
+<a id="per-011"></a>
+## [ ] PER-011 — Carga e capacidade de peso do inventário
+
+- **Status:** Planejada
+- **Origem:** pedido para acompanhar automaticamente o peso que o personagem transporta e o limite permitido por suas estatísticas.
+- **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md` e a futura spec do Arsenal/inventário.
+- **Objetivo:** exibir na aba Equipamento uma leitura clara de carga atual, capacidade máxima e estado de sobrecarga, calculada a partir da Força da ficha e dos itens que pertencem ao personagem.
+- **Inclui:** peso unitário editável nos modelos do Arsenal; totalização por quantidade das instâncias na mochila e dos itens equipados; capacidade calculada pela regra configurada da campanha, com padrão documentado e fonte de regra aberta/licenciada; unidade consistente; barra e texto acessíveis; avisos graduais próximo/acima do limite; atualização imediata ao distribuir, consumir, equipar, desequipar ou alterar quantidade.
+- **Não inclui:** copiar textos de livros proprietários, aplicar automaticamente penalidades mecânicas, supor o peso de item sem valor definido ou alterar inventário de outra campanha.
+- **Critérios de aceite:** cada personagem vê somente sua própria carga; capacidade acompanha uma alteração persistida de Força; itens sem peso são explicitamente identificados e não viram peso silenciosamente; total considera `peso × quantidade`; valores inválidos, negativos ou de outra campanha são rejeitados no servidor; o estado excedido é compreensível sem depender apenas de cor.
+- **Banco:** a necessidade de campo de peso nos modelos e de configuração de regra deve ser avaliada antes de qualquer DDL. Se houver migração, inspecionar schema, registrar impacto, obter backup e solicitar aprovação explícita antes de aplicá-la no banco remoto.
+- **Verificações previstas:** testes de cálculo, arredondamento, quantidade, item equipando e consumindo; autorização cruzada de campanha; persistência após recarga; inventário vazio; peso ausente; capacidade normal, próxima do limite e excedida; desktop e 390 px.
 - **Commit:** a definir após aceite.
