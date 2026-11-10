@@ -1,0 +1,57 @@
+# Navegação das áreas do Mestre
+
+> Estado: em implementação
+> Última atualização: 2026-10-26
+> Itens relacionados: [consistência da sidebar](../../tasks/MODULE-NAVEGACAO-MESTRE.md#nav-001) e [sidebar recolhível](../../tasks/MODULE-NAVEGACAO-MESTRE.md#nav-002)
+
+## Objetivo
+
+Manter uma navegação lateral visualmente consistente desde a entrada na campanha até todas as telas subsequentes exclusivas do Mestre.
+
+## Situação atual
+
+A página principal da campanha usa o componente visual `campaign-rail`, com fundo em gradiente, marca, espaçamento, separadores dourados e conteúdo principal no layout `campaign-archive`. As páginas internas, incluindo a ficha do personagem, usam `MasterShell`, `sidebar` e `master-sidebar`, produzindo uma mudança perceptível de layout durante a navegação.
+
+## Direção aprovada
+
+- O layout visual da sidebar existente na página da campanha é a referência para todas as áreas seguintes do Mestre.
+- Os ícones já associados às áreas no `MasterShell` devem ser preservados e incorporados à navegação padronizada.
+- No modo expandido, cada entrada apresenta ícone e rótulo. No modo recolhido, apresenta somente o ícone, mantendo nome acessível e ajuda visual ao foco/hover.
+- Página da campanha, ficha do personagem, criação de personagem, Arsenal, Bestiário, Cartografia, Crônicas, Sessões e Configurações usam o mesmo shell compartilhado.
+- A área ativa deve continuar identificável nos dois modos sem depender apenas de cor.
+- A mudança de rota não deve fazer a sidebar trocar de largura, estilo ou estado inesperadamente.
+- Ao abrir um jogador sem ficha, a criação contextual mantém o layout do arquivo da campanha e pré-seleciona o jogador responsável; a lista contém somente jogadores ativos da campanha.
+
+## Comportamento responsivo e recolhimento
+
+- Desktop inicia no modo expandido até que outra preferência seja aprovada.
+- Um controle visível e acessível alterna entre expandido e recolhido.
+- O modo recolhido reserva apenas a largura necessária aos ícones e ao controle.
+- A persistência da preferência entre rotas, sessões ou dispositivos ainda precisa ser definida antes da implementação da task de recolhimento.
+- Em telas pequenas, o padrão de menu deve ser conferido no Figma e não deve ser inferido do comportamento desktop.
+
+## Autorização e dados
+
+- A sidebar só apresenta destinos autorizados para o papel e campanha atuais.
+- A padronização visual não altera as checagens de servidor das rotas.
+- Nome, identificador ou estado da campanha não podem ser obtidos de dados de outra campanha.
+
+## Acessibilidade
+
+- Navegação possui rótulo acessível e indicação da página atual.
+- Ícones decorativos não substituem o nome acessível do destino.
+- No modo recolhido, foco por teclado revela ou anuncia o destino de cada ícone.
+- O controle de recolhimento informa estado expandido/recolhido.
+
+## Decisões pendentes
+
+- Persistência do estado recolhido: apenas durante a navegação, por sessão ou preferência local duradoura.
+- Comportamento mobile e relação com o menu compacto previsto no produto.
+- Forma final do tooltip e do controle de recolhimento após conferência no Figma.
+
+## Histórico
+
+| Data | Task | Mudança entregue |
+|---|---|---|
+| 2026-10-16 | NAV-001 | Direção visual comum registrada; implementação pendente. |
+| 2026-10-16 | NAV-002 | Estado recolhido somente com ícones registrado; implementação pendente. |

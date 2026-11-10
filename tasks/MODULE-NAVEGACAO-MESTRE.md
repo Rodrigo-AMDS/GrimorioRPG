@@ -1,0 +1,35 @@
+# Módulo — Navegação do Mestre
+
+> Shell, sidebar e navegação persistente das áreas administrativas. Spec principal: [navegação do Mestre](../spec/system/master-navigation.md).
+
+## Resumo
+
+- Planejadas: 1
+- Em andamento: 0
+- Em validação: 0
+- Bloqueadas: 0
+- Concluídas: 1
+
+<a id="nav-001"></a>
+## [x] NAV-001 — Unificar a sidebar do Mestre
+
+- **Status:** Concluída
+- **Objetivo:** adotar o layout atual da campanha em todas as rotas do Mestre sem trocar estrutura ao abrir a ficha.
+- **Inclui:** shell comum, ícones atuais, rótulo, área ativa, campanha atual, desktop e larguras menores.
+- **Não inclui:** modo recolhido ou alteração de autorização/conteúdo.
+- **Critérios de aceite:** um componente comum; links escopados à campanha; navegação completa sem regressão; acessibilidade e estado ativo preservados.
+- **Implementação:** jogador sem ficha abre a criação contextual com `ownerUserId` pré-selecionado; a tela usa o layout atual do arquivo da campanha e lista somente jogadores ativos vinculados à campanha.
+- **Verificações:** `npx tsc --noEmit`; rota de campanha e criação protegidas no servidor. Conferir visualmente o cartão, o jogador pré-selecionado e a persistência da ficha.
+- **Validação do usuário:** aceita; navbar conferida e aprovada em 10/11/2026.
+- **Commit:** `feat(navigation): unify master campaign sidebar`.
+
+<a id="nav-002"></a>
+## [ ] NAV-002 — Recolher a sidebar para ícones
+
+- **Status:** Planejada
+- **Dependência:** NAV-001.
+- **Objetivo:** liberar espaço ao conteúdo mantendo navegação identificável e acessível.
+- **Inclui:** alternância por mouse/teclado, ícones, tooltips/rótulos acessíveis, transição e estado consistente durante a campanha.
+- **Decisão pendente:** persistência durante navegação, sessão ou entre acessos.
+- **Critérios de aceite:** rota ativa não depende só de cor; conteúdo ocupa o espaço liberado; sem overflow ou sobreposição.
+- **Commit:** a definir após aceite.
