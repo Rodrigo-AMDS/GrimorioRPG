@@ -171,7 +171,7 @@
 - **Revisão lógica:** a leitura ocorre dentro da consulta já escopada ao personagem/campanha; pesos ausentes são explicitados; valores negativos/ inválidos não entram no total; alterar Força na ficha reflete no próximo carregamento; equipar, desequipar, consumir e alterar quantidade refletem após a atualização da rota; nenhuma penalidade mecânica é aplicada automaticamente.
 - **Fluxo para conferência:** abrir Equipamento e conferir o resumo de carga; testar inventário vazio, item com quantidade, item sem peso e alteração de Força; confirmar estados normal/próximo/excedido e layout em 390 px.
 - **Validação do usuário:** aprovada em 10/11/2026.
-- **Commit:** `a definir após aceite`.
+- **Commit:** `2ccb88a feat(personagem): add inventory carrying capacity`.
 
 <a id="per-012"></a>
 ## [ ] PER-012 — Acelerar carregamento do retrato da Identidade
