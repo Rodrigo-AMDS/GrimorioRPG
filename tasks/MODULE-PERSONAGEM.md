@@ -153,7 +153,7 @@
 - **Revisão lógica:** os ícones aparecem apenas nos slots vazios; itens equipados continuam usando a imagem privada do item; regras de equipar/desequipar, autorização e persistência não foram alteradas; textos dos slots permanecem como nome acessível; a iluminação continua bloqueada para gravação.
 - **Fluxo para conferência:** abrir uma ficha, acessar Equipamento e conferir os slots vazios de capacete, amuleto, luva, anel, iluminação, capa, peitoral, bota e mãos; confirmar que o texto “Vazio” fica separado abaixo da imagem e que a tela não cria overflow em 390 px.
 - **Validação do usuário:** aprovada em 10/11/2026 após ajuste de espaçamento dos slots.
-- **Commit:** `a definir após aceite`.
+- **Commit:** `7a92a97 feat(personagem): replace equipment slot symbols with icons`.
 
 <a id="per-011"></a>
 ## [ ] PER-011 — Carga e capacidade de peso do inventário
