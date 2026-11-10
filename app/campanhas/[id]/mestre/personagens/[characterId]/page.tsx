@@ -15,6 +15,7 @@ import { EquipmentSlot, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { characterFeaturesSchema, updateCharacterSchema } from "@/lib/validation";
 import { conflictingEquipmentSlots } from "@/lib/equipment-state";
+import { readWeight, summarizeInventoryWeight } from "@/lib/inventory-weight";
 import { Suspense } from "react";
 
 const abilityKeys = [["strength", "Força"], ["dexterity", "Destreza"], ["constitution", "Constituição"], ["intelligence", "Inteligência"], ["wisdom", "Sabedoria"], ["charisma", "Carisma"]] as const;
@@ -113,11 +114,14 @@ async function EquipmentSection({ campaignId, characterId, armorClass, assignFro
     prisma.character.findFirst({
       where: { id: characterId, campaignId },
       select: {
+        baseStats: true,
+        overrides: true,
         equipmentImage: { select: { id: true } },
         items: {
           select: {
             id: true,
             customName: true,
+            customData: true,
             quantity: true,
             equippedSlot: true,
             image: { select: { id: true } },
@@ -130,8 +134,15 @@ async function EquipmentSection({ campaignId, characterId, armorClass, assignFro
     prisma.itemTemplate.findMany({ where: { campaignId }, select: { id: true, name: true, kind: true, rarity: true, description: true, effectsConfig: true, image: { select: { id: true } } }, orderBy: { name: "asc" } })
   ]);
   if (!equipment) return <DeferredSheetSection label="Equipamento indisponível" />;
-  const inventory = equipment.items.map((item) => ({ id: item.id, name: item.customName || item.template?.name || "Item sem nome", kind: item.template?.kind || "GEAR", rarity: item.template?.rarity || null, description: item.template?.description || null, quantity: item.quantity, equippedSlot: item.equippedSlot, imageId: item.image?.id || item.template?.image?.id || null, effectsConfig: item.template?.effectsConfig || null }));
-  return <EquipmentBoard catalog={catalog.map((item) => ({ ...item, imageId: item.image?.id || null }))} inventory={inventory} assignFromArsenal={assignFromArsenal} equipItem={equipItem} unequipItem={unequipItem} useConsumable={useConsumable} bodyImageId={equipment.equipmentImage?.id || null} saveEquipmentImage={saveEquipmentImage} armorClass={armorClass} />;
+  const stats = equipment.baseStats && typeof equipment.baseStats === "object" ? equipment.baseStats as Record<string, unknown> : {};
+  const overrides = equipment.overrides && typeof equipment.overrides === "object" && !Array.isArray(equipment.overrides) ? equipment.overrides as Record<string, unknown> : {};
+  const inventory = equipment.items.map((item) => ({ id: item.id, name: item.customName || item.template?.name || "Item sem nome", kind: item.template?.kind || "GEAR", rarity: item.template?.rarity || null, description: item.template?.description || null, quantity: item.quantity, equippedSlot: item.equippedSlot, imageId: item.image?.id || item.template?.image?.id || null, effectsConfig: item.template?.effectsConfig || null, weight: readWeight((item.customData as Record<string, unknown> | null)?.weight, (item.template?.effectsConfig as Record<string, unknown> | null)?.weight) }));
+  const weightSummary = summarizeInventoryWeight(inventory, stats.strength, overrides.size);
+  return <><EquipmentBoard catalog={catalog.map((item) => ({ ...item, imageId: item.image?.id || null }))} inventory={inventory} weightSummary={weightSummary} assignFromArsenal={assignFromArsenal} equipItem={equipItem} unequipItem={unequipItem} useConsumable={useConsumable} bodyImageId={equipment.equipmentImage?.id || null} saveEquipmentImage={saveEquipmentImage} armorClass={armorClass} /><WeightSummaryPanel summary={weightSummary} /></>;
+}
+
+function WeightSummaryPanel({ summary }: { summary: import("@/lib/inventory-weight").WeightSummary }) {
+  return <div className={`weight-summary weight-summary--${summary.status}`} role="status"><div><span>CARGA ATUAL</span><strong>{summary.current.toFixed(1)} lb</strong></div><div><span>CAPACIDADE</span><strong>{summary.capacity.toFixed(1)} lb</strong></div><p>{summary.unknownItems ? `${summary.unknownItems} item(ns) sem peso definido` : summary.status === "over" ? "Capacidade excedida" : summary.status === "near" ? "Próximo do limite" : "Dentro da capacidade"}</p></div>;
 }
 
 async function FeaturesSection({ campaignId, characterId }: { campaignId: string; characterId: string }) {

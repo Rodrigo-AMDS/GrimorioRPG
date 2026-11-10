@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 3
+- Planejadas: 2
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 10
+- Concluídas: 11
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -156,15 +156,53 @@
 - **Commit:** `7a92a97 feat(personagem): replace equipment slot symbols with icons`.
 
 <a id="per-011"></a>
-## [ ] PER-011 — Carga e capacidade de peso do inventário
+## [x] PER-011 — Carga e capacidade de peso do inventário
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** pedido para acompanhar automaticamente o peso que o personagem transporta e o limite permitido por suas estatísticas.
 - **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md` e a futura spec do Arsenal/inventário.
-- **Objetivo:** exibir na aba Equipamento uma leitura clara de carga atual, capacidade máxima e estado de sobrecarga, calculada a partir da Força da ficha e dos itens que pertencem ao personagem.
-- **Inclui:** peso unitário editável nos modelos do Arsenal; totalização por quantidade das instâncias na mochila e dos itens equipados; capacidade calculada pela regra configurada da campanha, com padrão documentado e fonte de regra aberta/licenciada; unidade consistente; barra e texto acessíveis; avisos graduais próximo/acima do limite; atualização imediata ao distribuir, consumir, equipar, desequipar ou alterar quantidade.
+- **Objetivo:** exibir na aba Equipamento uma leitura clara de carga atual, capacidade máxima e estado de sobrecarga, calculada segundo as regras aprovadas de D&D 5e revisão 2024, usando os atributos/status persistidos do personagem — especialmente Força e seus modificadores aplicáveis — e os itens que pertencem a ele.
+- **Inclui:** peso unitário editável nos modelos do Arsenal; totalização por quantidade das instâncias na mochila e dos itens equipados; capacidade calculada a partir dos atributos/status da ficha e da regra configurada da campanha, com padrão documentado e fonte de regra aberta/licenciada; unidade consistente; barra e texto acessíveis; avisos graduais próximo/acima do limite; atualização imediata ao distribuir, consumir, equipar, desequipar ou alterar quantidade.
 - **Não inclui:** copiar textos de livros proprietários, aplicar automaticamente penalidades mecânicas, supor o peso de item sem valor definido ou alterar inventário de outra campanha.
-- **Critérios de aceite:** cada personagem vê somente sua própria carga; capacidade acompanha uma alteração persistida de Força; itens sem peso são explicitamente identificados e não viram peso silenciosamente; total considera `peso × quantidade`; valores inválidos, negativos ou de outra campanha são rejeitados no servidor; o estado excedido é compreensível sem depender apenas de cor.
+- **Critérios de aceite:** cada personagem vê somente sua própria carga; capacidade acompanha alterações persistidas nos atributos/status relevantes da ficha; a fórmula usada é documentada e testada contra a regra D&D aprovada; itens sem peso são explicitamente identificados e não viram peso silenciosamente; total considera `peso × quantidade`; valores inválidos, negativos ou de outra campanha são rejeitados no servidor; o estado excedido é compreensível sem depender apenas de cor.
 - **Banco:** a necessidade de campo de peso nos modelos e de configuração de regra deve ser avaliada antes de qualquer DDL. Se houver migração, inspecionar schema, registrar impacto, obter backup e solicitar aprovação explícita antes de aplicá-la no banco remoto.
-- **Verificações previstas:** testes de cálculo, arredondamento, quantidade, item equipando e consumindo; autorização cruzada de campanha; persistência após recarga; inventário vazio; peso ausente; capacidade normal, próxima do limite e excedida; desktop e 390 px.
+- **Implementação:** cálculo puro no servidor usa `customData.weight` da instância ou `effectsConfig.weight` do modelo; capacidade padrão segue a tabela D&D 2024 para tamanho e Força; a UI exibe carga atual, capacidade e estados normal/próximo/excedido, sem aplicar penalidades automaticamente.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou (4 arquivos, 9 testes), incluindo capacidade por tamanho/Força, quantidade, peso ausente e estados próximo/excedido; nenhum DDL ou comando Prisma de alteração foi executado.
+- **Revisão lógica:** a leitura ocorre dentro da consulta já escopada ao personagem/campanha; pesos ausentes são explicitados; valores negativos/ inválidos não entram no total; alterar Força na ficha reflete no próximo carregamento; equipar, desequipar, consumir e alterar quantidade refletem após a atualização da rota; nenhuma penalidade mecânica é aplicada automaticamente.
+- **Fluxo para conferência:** abrir Equipamento e conferir o resumo de carga; testar inventário vazio, item com quantidade, item sem peso e alteração de Força; confirmar estados normal/próximo/excedido e layout em 390 px.
+- **Validação do usuário:** aprovada em 10/11/2026.
+- **Commit:** `a definir após aceite`.
+
+<a id="per-012"></a>
+## [ ] PER-012 — Acelerar carregamento do retrato da Identidade
+
+- **Status:** Planejada
+- **Origem:** novo relato de demora ao abrir a imagem de perfil ao entrar no personagem.
+- **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md`.
+- **Objetivo:** reduzir o tempo percebido até o retrato privado aparecer sem enfraquecer a autorização do asset.
+- **Inclui:** medir rota privada, tamanho/formato, cache, prioridade e fallback; preservar layout durante a espera.
+- **Não inclui:** tornar a imagem pública, compartilhar cache entre campanhas ou alterar o original sem estratégia de recuperação.
+- **Critérios de aceite:** baseline e comparação antes/depois; autorização antes dos bytes; fallback sem deslocamento; erro recuperável; desktop e 390 px.
+- **Commit:** a definir após aceite.
+
+<a id="per-013"></a>
+## [ ] PER-013 — Remover contagem fracionada da mochila
+
+- **Status:** Planejada
+- **Origem:** novo relato de que “2 de 5 itens” não representa a mochila e confunde a leitura.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** remover o texto fracionado do cabeçalho da mochila, mantendo busca, filtro e estados vazio/sem resultado.
+- **Critérios de aceite:** nenhum texto “X de Y itens” aparece; a quantidade visual da mochila continua clara sem alterar os dados; desktop e 390 px sem regressão.
+- **Commit:** a definir após aceite.
+
+<a id="per-014"></a>
+## [ ] PER-014 — Definir peso dos itens na tela de Equipamento
+
+- **Status:** Planejada
+- **Origem:** complemento da PER-011 para permitir cadastrar e editar o peso unitário dos itens.
+- **Specs afetadas:** `spec/screens/character-sheet.md` e futura spec do Arsenal/inventário.
+- **Objetivo:** oferecer ao Mestre um campo explícito de peso nos modelos do Arsenal e, quando necessário, na instância manual.
+- **Inclui:** unidade consistente, validação de valores não negativos, persistência escopada à campanha e reflexo imediato no resumo de carga da PER-011.
+- **Não inclui:** alterar regras de capacidade, aplicar penalidades automáticas ou aceitar peso indefinido como zero silencioso.
+- **Banco:** avaliar primeiro o uso de JSON existente; qualquer DDL exige inspeção do schema, backup e aprovação explícita.
 - **Commit:** a definir após aceite.

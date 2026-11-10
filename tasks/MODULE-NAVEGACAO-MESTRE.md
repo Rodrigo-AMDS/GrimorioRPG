@@ -4,7 +4,7 @@
 
 ## Resumo
 
-- Planejadas: 1
+- Planejadas: 2
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
@@ -32,4 +32,14 @@
 - **Inclui:** alternância por mouse/teclado, ícones, tooltips/rótulos acessíveis, transição e estado consistente durante a campanha.
 - **Decisão pendente:** persistência durante navegação, sessão ou entre acessos.
 - **Critérios de aceite:** rota ativa não depende só de cor; conteúdo ocupa o espaço liberado; sem overflow ou sobreposição.
+- **Commit:** a definir após aceite.
+
+<a id="nav-003"></a>
+## [ ] NAV-003 — Restaurar o layout novo de Personagens após navegação
+
+- **Status:** Planejada
+- **Origem:** novo relato de que voltar do Arsenal para Personagens exibe o layout legado, diferente da versão nova aprovada.
+- **Specs afetadas:** `spec/system/master-navigation.md` e nova spec da coleção de Personagens.
+- **Objetivo:** garantir que a rota de Personagens use o layout novo ao entrar diretamente, voltar do Arsenal ou navegar pela sidebar.
+- **Critérios de aceite:** nenhuma transição para o shell legado; rota ativa e links preservados; dados e autorização continuam escopados à campanha; desktop e larguras menores sem quebra.
 - **Commit:** a definir após aceite.

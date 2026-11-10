@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { updateEquippedItems } from "@/lib/equipment-state";
+import type { WeightSummary } from "@/lib/inventory-weight";
 
-type Item = { id: string; name: string; kind: string; rarity: string | null; description: string | null; imageId: string | null; quantity?: number; effectsConfig?: unknown; equippedSlot?: string | null };
+type Item = { id: string; name: string; kind: string; rarity: string | null; description: string | null; imageId: string | null; quantity?: number; weight?: number | null; effectsConfig?: unknown; equippedSlot?: string | null };
 const utilitySlots = [["HEAD","CAPACETE"],["CLOAK","CAPA"],["NECK","AMULETO"],["CHEST","PEITORAL"],["HANDS","LUVA"],["FEET","BOTA"],["RING_LEFT","ANEL 1"],["RING_RIGHT","ANEL 2"]] as const;
 const slotArtwork: Record<string, string> = { HEAD: "/equipment-icons/helmet.png", CLOAK: "/equipment-icons/cape.png", NECK: "/equipment-icons/amulet.png", CHEST: "/equipment-icons/chest.png", HANDS: "/equipment-icons/glove.png", FEET: "/equipment-icons/boots.png", RING_LEFT: "/equipment-icons/ring.png", RING_RIGHT: "/equipment-icons/ring.png", LIGHT: "/equipment-icons/light.png", PRIMARY_MAIN: "/equipment-icons/hand.png", PRIMARY_OFF: "/equipment-icons/hand.png", SECONDARY_MAIN: "/equipment-icons/hand.png", SECONDARY_OFF: "/equipment-icons/hand.png" };
 const labels: Record<string,string> = {WEAPON:"Arma",ARMOR:"Armadura",GEAR:"Equipamento",DOCUMENT:"Documento",CONSUMABLE:"Consumível",TREASURE:"Tesouro"};
@@ -15,7 +16,7 @@ const slotIcon=(id:string)=><svg className="slot-glyph" viewBox="0 0 32 32" aria
 type EquipmentResult = { ok: boolean };
 type EquipmentFeedback = { status: "pending" | "success" | "error"; message: string };
 
-export function EquipmentBoard({catalog,inventory,assignFromArsenal,equipItem,unequipItem,useConsumable,bodyImageId,saveEquipmentImage,armorClass}:{catalog:Item[];inventory:Item[];assignFromArsenal:(data:FormData)=>void|Promise<void>;equipItem:(data:FormData)=>Promise<EquipmentResult>;unequipItem:(data:FormData)=>Promise<EquipmentResult>;useConsumable:(data:FormData)=>void|Promise<void>;bodyImageId:string|null;saveEquipmentImage:(data:FormData)=>void|Promise<void>;armorClass:number|null}){
+export function EquipmentBoard({catalog,inventory,weightSummary,assignFromArsenal,equipItem,unequipItem,useConsumable,bodyImageId,saveEquipmentImage,armorClass}:{catalog:Item[];inventory:Item[];weightSummary:WeightSummary;assignFromArsenal:(data:FormData)=>void|Promise<void>;equipItem:(data:FormData)=>Promise<EquipmentResult>;unequipItem:(data:FormData)=>Promise<EquipmentResult>;useConsumable:(data:FormData)=>void|Promise<void>;bodyImageId:string|null;saveEquipmentImage:(data:FormData)=>void|Promise<void>;armorClass:number|null}){
  const [displayedInventory,setDisplayedInventory]=useState(inventory);
  const [selectedId,setSelectedId]=useState<string|null>(inventory[0]?.id||null); const [picker,setPicker]=useState(false); const [addQuantity,setAddQuantity]=useState(1); const [inspect,setInspect]=useState(false); const [search,setSearch]=useState(""); const [kindFilter,setKindFilter]=useState("ALL"); const [backpackSearch,setBackpackSearch]=useState(""); const [backpackKindFilter,setBackpackKindFilter]=useState("ALL"); const [zoom,setZoom]=useState(1); const [pending,startTransition]=useTransition();
  const [equipmentBusy,setEquipmentBusy]=useState(false);

@@ -1,5 +1,6 @@
 @import "./grimorio-loading.css";
 @import "./equipment-icons.css";
+@import "./inventory-weight.css";
 :root { --obsidiana:#101014; --carvao:#211c23; --superficie:#27202a; --vinho:#7c252c; --dourado:#c5a46b; --pergaminho:#e8dcc8; --muted:#a99b8e; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--obsidiana); color:var(--pergaminho); font-family:Arial, Helvetica, sans-serif; }
