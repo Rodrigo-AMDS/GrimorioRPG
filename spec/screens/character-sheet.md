@@ -72,6 +72,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 | Data | Task | Mudança entregue |
 |---|---|---|
+| 2026-11-12 | PER-015 | Slots de mãos ampliados para manter ícone, conteúdo e o estado “Vazio” dentro das bordas em desktop e 390 px. |
 | 2026-10-16 | PER-005 | Conjuntos de mãos reorganizados, anéis e iluminação adicionados ao quadro, CA separada e vazios com símbolos contextuais. |
 | 2026-11-10 | PER-010 | Ícones fornecidos pelo produto aplicados aos slots vazios de equipamento, preservando texto acessível e regras existentes. |
 | 2026-10-16 | PER-004 | Condição estruturada com métricas, perícias, proficiências, inspiração, morte, bônus, deslocamento e opções de dado de vida. |

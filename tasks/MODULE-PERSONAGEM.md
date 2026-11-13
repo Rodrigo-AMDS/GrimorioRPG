@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 1
-- Em andamento: 0
+- Planejadas: 0
+- Em andamento: 2
 - Em validação: 0
+- Concluídas: 16
 - Bloqueadas: 0
-- Concluídas: 14
 
 <a id="per-001"></a>
 ## [x] PER-001 — Feedback imediato de equipamento
@@ -220,14 +220,19 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-015"></a>
-## [ ] PER-015 — Ampliar quadrados dos slots de mãos
+## [x] PER-015 — Ampliar quadrados dos slots de mãos
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** novo ajuste visual solicitado após validação do quadro de Equipamento.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** aumentar os quadrados de Mão 1 e Mão 2 para acomodar integralmente ícone, conteúdo e texto “Vazio” dentro do slot, sem corte ou sobreposição.
 - **Critérios de aceite:** os quatro slots de mãos exibem todo o conteúdo dentro das bordas; títulos dos conjuntos permanecem alinhados; desktop e 390 px sem transbordamento ou regressão dos demais slots.
-- **Commit:** a definir após aceite.
+- **Implementação:** altura dos quatro slots de mãos ampliada para 78 px no desktop e 66 px em larguras menores, com conteúdo e bordas preservados; nenhuma regra de equipar ou persistência foi alterada.
+- **Revisão lógica:** alteração somente visual, sem impacto em autorização, dados, ações, estados de erro ou cálculo de carga.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run` (9 testes); `git diff --check`. Conferir desktop e 390 px na validação manual.
+- **Fluxo para conferência:** abrir uma ficha, acessar Equipamento e confirmar os quatro slots de mãos completos dentro das bordas, em desktop e 390 px.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `fix(personagem): amplia slots de mãos`.
 
 <a id="per-016"></a>
 ## [ ] PER-016 — Remover edição de peso da tela do personagem
