@@ -21,7 +21,11 @@ export function ProfileImageUpload({ imageId, name, saveImage }: { imageId: stri
   const imageSource = preview || (imageId ? `/api/assets/${imageId}` : null);
   return <div className="identity-totem" aria-busy={imageSource ? imageState === "loading" : undefined}>
     {imageSource && imageState !== "error" ? <img src={imageSource} alt={`Retrato de ${name}`} loading="eager" fetchPriority="high" decoding="async" onLoad={() => setImageState("loaded")} onError={() => setImageState("error")} /> : <span aria-label="Retrato não disponível">✦</span>}
-    <label className="totem-upload">{pending ? "SALVANDO..." : "IMPORTAR RETRATO"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={pending} /></label>
+    <label className="totem-upload" title={pending ? "Salvando retrato" : "Importar retrato"} aria-label={pending ? "Salvando retrato" : "Importar retrato"}>
+      <span aria-hidden="true">{pending ? "…" : "↥"}</span>
+      <b className="sr-only">{pending ? "Salvando retrato" : "Importar retrato"}</b>
+      <input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={pending} />
+    </label>
   </div>;
 }
 

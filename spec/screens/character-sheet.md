@@ -1,7 +1,7 @@
 # Ficha do aventureiro (visão do Mestre)
 
 > Estado: atual, com evolução planejada
-> Última atualização: 2026-10-16
+> Última atualização: 2026-11-12
 > Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição](../../tasks/MODULE-PERSONAGEM.md#per-004), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008), [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009) e [prioridade do retrato](../../tasks/MODULE-PERSONAGEM.md#per-012)
 
 ## Identificação
@@ -40,6 +40,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 ## Interações e regras
 
+- O retrato da Identidade usa uma área lateral ampliada no desktop, com imagem contida proporcionalmente, fundo integrado e ação circular discreta para importar; o nome da ação permanece disponível por acessibilidade e tooltip. Em 390 px o quadro reduz sua altura sem provocar rolagem horizontal.
 - O Mestre altera os dados estruturais e salva a ficha.
 - Ao equipar, o cliente faz atualização otimista; uma falha restaura o snapshot anterior.
 - A ação no servidor valida sessão, permissão de gerenciamento, campanha, personagem, item e slot. Slots incompatíveis são liberados e o equipamento novo é persistido na mesma transação.
@@ -72,6 +73,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 ## Histórico
 
 | Data | Task | Mudança entregue |
+| 2026-11-12 | PER-019 | Retrato da Identidade ampliado no desktop, integrado ao fundo e com upload discreto, acessível e responsivo. |
 |---|---|---|
 | 2026-11-12 | PER-015 | Slots de mãos ampliados para manter ícone, conteúdo e o estado “Vazio” dentro das bordas em desktop e 390 px. |
 | 2026-11-12 | PER-016 | Edição manual de peso removida da inspeção do personagem; o cálculo continua lendo o peso definido no Arsenal. |

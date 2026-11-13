@@ -4,10 +4,10 @@
 
 ## Resumo
 
-- Planejadas: 0
+- Planejadas: 8
 - Em andamento: 0
-- Em validação: 1
-- Concluídas: 17
+- Em validação: 0
+- Concluídas: 18
 - Bloqueadas: 0
 
 <a id="per-001"></a>
@@ -235,26 +235,167 @@
 - **Commit:** `fix(personagem): amplia slots de mãos`.
 
 <a id="per-016"></a>
-## [ ] PER-016 — Remover edição de peso da tela do personagem
+## [x] PER-016 — Remover edição de peso da tela do personagem
 
-- **Status:** Em validação
+- **Status:** Concluída
 - **Origem:** novo pedido para deixar a definição de peso somente no Arsenal.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** retirar o formulário de peso da inspeção de itens do personagem, mantendo o cálculo da carga e o peso definido no modelo do Arsenal.
 - **Critérios de aceite:** nenhum campo ou botão de edição de peso aparece no Equipamento do personagem; resumo de carga continua correto; Arsenal permanece com a definição de peso; desktop e 390 px sem regressão.
-- **Commit:** a definir após aceite.
+- **Implementação:** removidos o formulário e a Server Action de edição de peso da ficha; o resumo continua lendo o peso do modelo do Arsenal.
+- **Revisão lógica:** o cálculo continua lendo o peso do modelo do Arsenal e a tela do personagem não expõe mais mutação de peso; equipar, desequipar, consumir e o resumo de carga permanecem inalterados.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run`; `npm run prisma:validate`; `git diff --check`. Conferir que a inspeção não mostra campo/botão de peso e que o resumo continua correto em desktop e 390 px.
+- **Fluxo para conferência:** abrir uma ficha, acessar Equipamento, selecionar um item e confirmar que não existe edição de peso; conferir a carga e, separadamente, cadastrar/editar peso no Arsenal.
+- **Commit:** `fix(personagem): remove edição de peso da ficha`.
+
+<a id="per-017"></a>
+## [x] PER-017 — Compactar e reorganizar a aba Identidade
+
+- **Status:** Concluída
+- **Origem:** backlog visual aprovado pelo usuário, com wireframe e referências anexadas na conversa; a navbar está explicitamente fora do escopo.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** tornar a Identidade mais densa e imediatamente identificável em desktop, sem perder os dados, salvamento automático ou proteção existente.
+- **Inclui:** cabeçalho contextual com retorno, personagem, classe/espécie/nível e jogador; formulário em duas colunas; retrato compacto; cartões de atributos compactos com modificador D&D 5e; abas menos altas; feedback de salvamento não permanente; revisão de superfícies, tipografia e responsividade da tela.
+- **Não inclui:** navbar do Mestre, esquema Prisma, regras de acesso, alteração dos campos existentes ou mudança do fluxo de persistência.
+- **Critérios de aceite:** em 1366×768, a Identidade essencial é lida sem rolagem excessiva; desktop usa melhor a largura; retrato não determina a altura; atributos mostram sigla, valor e modificador; 390 px não gera rolagem horizontal; salvamento só ocupa espaço durante pendência, erro ou gravação.
+- **Implementação:** cabeçalho contextual com retorno, personagem, jogador, classe, espécie e nível; Identidade em duas colunas no desktop; retrato compacto independente da altura dos campos; atributos com sigla, valor e modificador D&D 5e; abas compactas; autosave com indicador oculto quando salvo e recuperação por retry em erro. Em 390 px os blocos empilham, os atributos permanecem em 3×2 e as abas podem rolar horizontalmente sem alargar a página.
+- **Revisão lógica:** a mudança não altera schema, queries, persistência ou autorização. O formulário continua usando o contrato existente; alterações de inputs e selects são serializadas pelo autosave, gravações em voo são serializadas e respostas de erro recolocam o snapshot na fila. O status de sucesso não reserva espaço; o cabeçalho usa somente dados já autorizados da campanha/personagem.
+- **Verificações:** `npx tsc --noEmit`; `npm test -- --run` (5 arquivos, 10 testes); `git diff --check`. Conferir visualmente em 1366×768 e 390 px, testar autosave, retry e ausência de rolagem horizontal.
+- **Fluxo para conferência:** abrir uma ficha, confirmar cabeçalho, densidade da Identidade, retrato e modificadores; em 390 px confirmar empilhamento sem overflow; alterar um campo e observar `Alterações pendentes` → `Salvando…`, recarregar e confirmar persistência; provocar falha apenas se desejar conferir `Tentar novamente`.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `feat(personagem): compacta aba identidade`.
 
 <a id="per-018"></a>
 ## [x] PER-018 — Validar e corrigir vinculação da Identidade (TASK-015 V2)
 
 - **Status:** Concluída
 - **Origem:** backlog V2 aprovado pelo usuário; esta é a prioridade crítica antes dos demais refinamentos visuais.
-- **Specs afetadas:** spec/screens/character-sheet.md e spec/system/security-and-data.md se houver alteração de persistência.
+- **Specs afetadas:** `spec/screens/character-sheet.md` e `spec/system/security-and-data.md` se houver alteração de persistência.
 - **Objetivo:** confirmar que cada campo estrutural da Identidade carrega, edita e persiste pelo contrato real, sem valores fixos no frontend.
 - **Referência de validação:** Krev Zektra — Draconato Negro, Ladino, Criminoso, Ladrão, Casa Zektra e nível 1.
+- **Escopo:** investigação de dados existentes; vínculos dos inputs; schema de validação; rota de autosave; atualização autorizada no serviço de campanha; teste automatizado do contrato quando aplicável.
+- **Não inclui:** mudar valores de produção apenas para teste, reescrever o layout ou implementar os refinamentos visuais V2 seguintes antes desta validação.
+- **Critérios de aceite:** os seis valores de referência são carregados da base; o payload preserva cada propriedade correta; a persistência segue autorização de campanha; nenhum valor é fixado na UI; eventual divergência prévia é identificada e corrigida com recuperação segura.
+- **Evidência de dados:** consulta somente-leitura ao personagem Krev Zektra confirmou `species: Draconato Negro`, `className: Ladino`, `background: Criminoso`, `level: 1`, `overrides.futureArchetype: Ladrão` e `overrides.originFamily: Casa Zektra`.
 - **Implementação:** não foi necessária correção de dados nem valor fixo no frontend. Foi adicionado teste de contrato para o schema de atualização dos campos estruturais.
-- **Revisão lógica:** os campos base são carregados de Character e enviados por seus nomes reais ao updateCharacterSchema; o autosave mantém Arquétipo e Família dentro de overrides antes de chamar updateCharacter; a rota continua exigindo sessão e o serviço refaz a autorização de gerenciamento na campanha antes de persistir. Nenhuma escrita foi feita no banco durante a investigação.
-- **Verificações:** npm test -- --run passou (5 arquivos, 10 testes); npx tsc --noEmit passou; npm run prisma:validate passou; git diff --check passou.
+- **Revisão lógica:** os campos base são carregados de `Character` e enviados por seus nomes reais ao `updateCharacterSchema`; o autosave mantém Arquétipo e Família dentro de `overrides` antes de chamar `updateCharacter`; a rota continua exigindo sessão e o serviço refaz a autorização de gerenciamento na campanha antes de persistir. Nenhuma escrita foi feita no banco durante a investigação.
+- **Verificações:** `npm test -- --run` passou (5 arquivos, 10 testes); `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `git diff --check` passou.
+- **Fluxo para conferência:** abra Krev Zektra e confirme os seis valores de referência. Altere um campo por vez, aguarde o autosave, recarregue a página e confirme que somente o campo alterado foi persistido; repetir para Raça, Classe, Antecedente, Arquétipo futuro, Família de origem e Nível.
 - **Validação do usuário:** aceita em 12/11/2026.
-- **Commit:** test(personagem): validate identity field bindings.
+- **Commit:** `test(personagem): validate identity field bindings`.
 
+<a id="per-019"></a>
+## [ ] PER-019 — Refinar a apresentação do retrato (TASK-016 V2)
+
+- **Status:** Em validação
+- **Prioridade:** Alta
+- **Origem:** backlog V2 enviado pelo usuário; continuação do refinamento visual da ficha.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** devolver presença visual ao retrato sem reintroduzir rolagem excessiva.
+- **Escopo:** aumentar a área útil, aproveitar melhor o espaço horizontal, reduzir vazios, preservar proporção, evitar cortes inadequados, integrar a imagem ao fundo e substituir `Importar retrato` por ação discreta com ícone e tooltip.
+- **Não inclui:** alteração de autorização, formato de upload ou persistência da imagem.
+- **Critérios de aceite:** retrato mais presente em desktop; proporção preservada; ausência de corte indevido; ação de upload acessível; 390 px sem overflow.
+- **Implementação:** a coluna lateral do retrato ganhou mais espaço no desktop e o quadro passou a usar um fundo integrado com halo discreto, sombra na imagem e `object-fit: contain`, preservando proporções para retratos horizontais e verticais. O upload foi reduzido a um controle circular com ícone, `title`, `aria-label`, texto para leitor de tela e foco visível; o input de arquivo, tipos aceitos, otimização e ação no servidor permaneceram inalterados.
+- **Revisão lógica:** a alteração é visual e não muda sessão, autorização, campanha, personagem, persistência, formato ou limite do upload. O estado sem imagem continua no mesmo quadro e a falha de carregamento continua permitindo novo upload. O foco é visível no controle, o texto acessível não depende apenas do ícone e os breakpoints reduzem a altura do retrato em 390 px sem manter largura mínima lateral.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A prévia autenticada local foi aberta na ficha de Gustavo/Krev Zektra; a rota exibiu o loading protegido, mas não concluiu a consulta remota durante a janela de verificação, então a conferência final com imagem real e viewport 390 px fica para o aceite do usuário. Figma consultado via MCP; o frame disponível está desatualizado e não substituiu a spec vigente.
+- **Fluxo para conferência:** abra a ficha do Gustavo em 1366×768 e confirme que o retrato ocupa mais presença sem corte; teste retrato ausente, horizontal e vertical; passe o cursor no ícone para ver `Importar retrato`, use Tab para confirmar foco e nome acessível, e redimensione para 390 px para confirmar proporção e ausência de rolagem horizontal.
+- **Commit:** a definir após aceite.
+
+<a id="per-020"></a>
+## [ ] PER-020 — Refinar cards de atributos (TASK-017 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Alta
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** melhorar a leitura dos seis atributos mantendo a grade 3×2.
+- **Escopo:** sigla no topo, valor em destaque, modificador próximo, nome completo por tooltip ou texto secundário, menos espaço vazio, contraste e bordas mais discretos.
+- **Não inclui:** alteração dos valores, regras de cálculo ou contrato de persistência.
+- **Critérios de aceite:** grade 3×2 preservada; modificador corresponde ao valor; nomes completos acessíveis; cards compactos e legíveis em desktop e 390 px.
+- **Verificações previstas:** TypeScript, testes do cálculo, navegador em desktop/mobile, foco, tooltip/texto acessível e ausência de overflow.
+- **Commit:** a definir após aceite.
+
+<a id="per-021"></a>
+## [ ] PER-021 — Substituir mensagem permanente de salvamento (TASK-018 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Alta
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** remover a barra verde permanente e concentrar o feedback de autosave no cabeçalho.
+- **Escopo:** indicador compacto com `Alterações pendentes`, `Salvando`, `Salvo` e `Erro ao salvar`; notificações temporárias quando necessário.
+- **Não inclui:** reescrever o mecanismo de persistência ou alterar o contrato da rota de autosave.
+- **Critérios de aceite:** estado salvo não ocupa espaço permanente; pendência, gravação e erro são percebidos; retry permanece disponível; mensagens são acessíveis.
+- **Verificações previstas:** TypeScript, testes de autosave, resposta lenta, erro recuperável, teclado e 390 px.
+- **Commit:** a definir após aceite.
+
+<a id="per-022"></a>
+## [ ] PER-022 — Tornar explícita a ação principal do cabeçalho (TASK-019 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Alta
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** esclarecer a finalidade do botão circular no canto superior direito.
+- **Escopo:** investigar se representa salvar; se sim, usar `Salvar ficha` com estados de carregamento e desabilitação; caso contrário, preservar comportamento e tornar a função explícita por texto ou tooltip.
+- **Não inclui:** remoção de ações existentes sem confirmar sua finalidade.
+- **Critérios de aceite:** ação identificável sem ambiguidade; estado em andamento acessível; comportamento correto após sucesso e erro.
+- **Verificações previstas:** inspeção do fluxo, TypeScript, navegador, teclado, leitor de tela e erro de salvamento.
+- **Commit:** a definir após aceite.
+
+<a id="per-023"></a>
+## [ ] PER-023 — Refinar distribuição dos campos (TASK-021 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Média
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** organizar melhor o formulário sem perder campos ou funcionalidades.
+- **Escopo:** preservar duas colunas no desktop, aproximar propriedades relacionadas, reduzir larguras desnecessárias e usar funcionalmente o espaço ao lado de Nível.
+- **Não inclui:** adicionar campos ou alterar dados persistidos sem aprovação.
+- **Critérios de aceite:** alinhamentos consistentes; campos relacionados próximos; duas colunas no desktop; uma coluna em 390 px; nenhum campo perdido.
+- **Verificações previstas:** navegador em 1366×768 e 390 px, teclado, autosave e ausência de overflow.
+- **Commit:** a definir após aceite.
+
+<a id="per-024"></a>
+## [ ] PER-024 — Refinar superfícies e bordas (TASK-022 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Média
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** integrar formulário, retrato e atributos em uma superfície Dark Fantasy premium.
+- **Escopo:** remover bordas externas redundantes, reduzir contraste secundário, diferenciar containers por tonalidades sutis e preservar o dourado como destaque.
+- **Não inclui:** trocar identidade visual, paleta aprovada ou estrutura funcional da ficha.
+- **Critérios de aceite:** hierarquia visual clara; bordas secundárias discretas; containers distinguíveis; contraste acessível em desktop e mobile.
+- **Verificações previstas:** navegador, contraste, foco, movimento reduzido e 390 px.
+- **Commit:** a definir após aceite.
+
+<a id="per-025"></a>
+## [ ] PER-025 — Refinar navegação por abas (TASK-023 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Média
+- **Origem:** backlog V2 enviado pelo usuário.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** tornar a navegação entre Identidade, Condição, Equipamento e Habilidades mais clara e consistente.
+- **Escopo:** distinção da aba ativa, hover, foco, espaçamentos e navegação horizontal responsiva.
+- **Não inclui:** alterar conteúdo, autorização ou ordem das seções sem decisão aprovada.
+- **Critérios de aceite:** aba ativa identificável sem depender apenas de cor; foco visível; navegação por teclado; sem overflow indevido.
+- **Verificações previstas:** navegador desktop/mobile, teclado, foco, leitor de tela e quatro abas.
+- **Commit:** a definir após aceite.
+
+<a id="per-026"></a>
+## [ ] PER-026 — Validar resultado e executar regressão da ficha (TASK-024 V2)
+
+- **Status:** Planejada
+- **Prioridade:** Alta
+- **Origem:** backlog V2 enviado pelo usuário; task final do ciclo V2.
+- **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md` se houver achado de autorização.
+- **Objetivo:** validar o resultado integrado em navegador a 100% de zoom antes de encerrar o ciclo.
+- **Escopo:** carregamento dos dados, edição individual, persistência, retratos, modificadores, abas, responsividade e ausência de rolagem horizontal indevida.
+- **Não inclui:** corrigir silenciosamente escopos fora das tasks anteriores; cada regressão deve gerar ajuste na task responsável ou nova task.
+- **Critérios de aceite:** evidências visuais registradas; fluxos autorizados e erros recuperáveis; desktop e mobile aprovados; arquivos modificados informados.
+- **Dependências:** PER-019 a PER-025, conforme aplicável.
+- **Verificações previstas:** navegador em 100% de zoom, 1366×768 e 390 px, TypeScript, testes, diff e revisão lógica final.
+- **Commit:** a definir após aceite.
