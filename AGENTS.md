@@ -1,6 +1,6 @@
 # AGENTS.md — O Grimório do Mestre
 
-Este repositório implementa uma plataforma web de RPG de mesa, com dois papéis: MESTRE (administra campanhas) e JOGADOR (acessa somente campanhas/personagens autorizados). Idioma da interface: pt-BR. Use `docs/PRODUCT_SPEC.md` como fonte de requisitos e `docs/FIGMA.md` como fonte de design. Se houver conflito, peça confirmação antes de alterar uma decisão aprovada.
+Este repositório implementa uma plataforma web de RPG de mesa, com dois papéis: MESTRE (administra campanhas) e JOGADOR (acessa somente campanhas/personagens autorizados). Idioma da interface: pt-BR. Use `docs/PRODUCT_SPEC.md` e as specs atuais em `spec/` como fontes de requisitos e comportamento. Se houver conflito, peça confirmação antes de alterar uma decisão aprovada.
 
 ## Regras inegociáveis
 - Autenticação por **nome de usuário e senha**. O Mestre cadastra contas; não exigir e-mail, convites ou autoinscrição.
@@ -19,10 +19,12 @@ Este repositório implementa uma plataforma web de RPG de mesa, com dois papéis
 - **Nunca executar `prisma db push`, `migrate reset`, DROP/TRUNCATE, nem migrações contra banco remoto sem inspecionar schema, obter backup e aprovação explícita.**
 - Nunca colocar senhas, URLs com credenciais, tokens ou arquivos `.env` no código, logs, commits ou respostas. A credencial Aiven foi exposta numa imagem anterior: usar somente a senha rotacionada via secret local.
 - Criar testes para autorização cruzada entre campanhas, sigilo de arquivos e idempotência de combate. Documentar alterações e comandos executados.
-- Antes de implementar, conferir design no Figma via MCP; se MCP indisponível, pedir acesso ou trabalhar com documentação sem inventar detalhes visuais.
+- Não consultar Figma nem depender de MCP de design para implementar. Use as specs atuais, o código existente e as decisões registradas no repositório como referência visual e comportamental.
 - Seguir o fluxo de specs e tasks descrito em `AGENTS.md` e detalhado em `tasks/README.md`.
-- Cada alteração solicitada deve ter um arquivo de task ligado às specs afetadas. Ao mudar uma tela, atualizar a spec da tela no mesmo trabalho para refletir o comportamento final.
-- Cada task concluída deve resultar em exatamente um commit próprio, com código, spec e arquivo de task atualizados juntos. Não agrupar tasks independentes no mesmo commit.
+- Cada alteração solicitada deve ter um item com ID e checkbox no arquivo do módulo correspondente em `tasks/`. Ao mudar uma tela, atualizar a spec da tela no mesmo trabalho para refletir o comportamento final.
+- Cada item concluído deve resultar em exatamente um commit próprio, com código, spec e arquivo do módulo atualizados juntos. Não agrupar itens independentes no mesmo commit, mesmo que estejam no mesmo módulo.
+- Antes de entregar qualquer task para validação do usuário, fazer uma revisão lógica explícita do fluxo alterado, incluindo autorização, estados, persistência, erros, recuperação e interações com funcionalidades existentes quando aplicável. Executar verificações proporcionais ao risco e registrar comandos, resultados e limitações na própria task.
+- Após a revisão lógica, marcar a task como `Em validação` e informar ao usuário que ela está pronta para conferência, indicando exatamente o que deve ser observado. Se o usuário solicitar ajustes, manter a mesma task e repetir revisão e verificações. Marcar como `Concluída` e criar seu commit único somente após o aceite do usuário.
 - Não executar `git push` sem pedido explícito. O usuário fará o push depois de revisar os commits locais.
 - Nunca incluir `.env`, credenciais, tokens, dumps do banco ou dados privados em commits. Conferir o conteúdo staged antes de cada commit.
 
@@ -38,9 +40,9 @@ Este repositório implementa uma plataforma web de RPG de mesa, com dois papéis
 
 - `agents/` define responsabilidades que podem ser assumidas por agentes especializados; cada pessoa/agente deve seguir `AGENTS.md` e não altera o fluxo de aprovação.
 - `spec/` contém a especificação atual. Specs de tela ficam em `spec/screens/`; especificações globais ficam em `spec/system/`; o padrão obrigatório é `spec/templates/screen-spec.md`.
-- `tasks/` contém um arquivo Markdown por entrega, com ID, tela/área, spec relacionada, critérios de aceite, verificações e commit resultante. Veja `tasks/README.md`.
-- `docs/PRODUCT_SPEC.md` e `docs/FIGMA.md` seguem como referências gerais aprovadas. Em caso de conflito entre esses documentos e uma spec específica, não decidir sozinho: registrar o conflito e pedir orientação.
-- Antes de alterar uma tela, criar/atualizar sua task e consultar sua spec. Ao concluir, atualizar a spec para o resultado real, registrar verificações e marcar a task como concluída antes do commit.
+- `tasks/` contém um arquivo Markdown por módulo. Cada entrega é um item com ID estável, checkbox, status, spec relacionada, critérios de aceite, verificações e commit resultante. Veja `tasks/README.md`.
+- `docs/PRODUCT_SPEC.md` e as specs em `spec/` seguem como referências gerais aprovadas. Em caso de conflito entre esses documentos e uma spec específica, não decidir sozinho: registrar o conflito e pedir orientação.
+- Antes de alterar uma tela, criar/atualizar o item no módulo e consultar sua spec. Ao terminar a implementação, atualizar a spec para o resultado real, executar a revisão lógica, registrar verificações e mover o item para `Em validação`, mantendo o checkbox desmarcado. Somente após o aceite do usuário, marcar o checkbox, definir `Concluída` e criar o commit próprio.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
