@@ -78,6 +78,14 @@ export function SheetTabShell({ children }: { children: React.ReactNode }) {
     };
   });
 
-  const preventSubmit = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
-  return <div ref={shellRef} className="sheet-tab-shell" data-active-tab={active}><div className={`character-save-status character-save-status--${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite"><span>{status === "pending" ? "Alterações pendentes" : status === "saving" ? "Salvando…" : status === "error" ? `Não foi possível salvar — ${errorMessage}` : "Ficha salva"}</span>{status === "error" && <button type="button" onClick={() => void flush()}>Tentar novamente</button>}</div><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
+  const preventSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    for (const key of data.keys()) if (key.startsWith("$ACTION_")) data.delete(key);
+    queuedRef.current = Object.fromEntries(data.entries());
+    setStatus("pending");
+    void flush();
+  };
+  const saveMessage = status === "pending" ? "Alterações pendentes" : status === "saving" ? "Salvando…" : status === "error" ? `Não foi possível salvar — ${errorMessage}` : "Alterações salvas";
+  return <div ref={shellRef} className="sheet-tab-shell" data-active-tab={active}><div className={`character-save-status character-save-status--${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite" hidden={status === "saved"}><span>{saveMessage}</span>{status === "error" && <button type="button" onClick={() => void flush()}>Tentar novamente</button>}</div><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
 }

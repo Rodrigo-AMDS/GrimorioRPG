@@ -5,9 +5,9 @@
 ## Resumo
 
 - Planejadas: 0
-- Em andamento: 1
+- Em andamento: 0
 - Em validação: 1
-- Concluídas: 16
+- Concluídas: 17
 - Bloqueadas: 0
 
 <a id="per-001"></a>
