@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type Kind =
@@ -73,6 +73,8 @@ export function ArsenalForge({
   const [preview, setPreview] = useState<string | null>(
     item?.imageId ? `/api/assets/${item.imageId}` : null,
   );
+  const [feedback, setFeedback] = useState<"success" | "error" | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editing = Boolean(item);
   const config = item?.config || {};
   const selected = options[kind];
@@ -81,6 +83,19 @@ export function ArsenalForge({
     setKind(item?.kind || "WEAPON");
     setPreview(item?.imageId ? `/api/assets/${item.imageId}` : null);
   }, [open, item]);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+  const submit = async (formData: FormData) => {
+    setFeedback(null);
+    try {
+      await action(formData);
+      setOpen(false);
+      setFeedback("success");
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setFeedback(null), 5000);
+    } catch {
+      setFeedback("error");
+    }
+  };
   const selectImage = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     setPreview(
@@ -106,10 +121,11 @@ export function ArsenalForge({
           </>
         )}
       </button>
+      {feedback && <div className={`arsenal-toast arsenal-toast--${feedback}`} role={feedback === "error" ? "alert" : "status"} aria-live="polite"><span>{feedback === "success" ? "Informações salvas" : "Não foi possível salvar as informações."}</span><button type="button" onClick={() => setFeedback(null)} aria-label="Dispensar mensagem">×</button></div>}
       {open &&
         createPortal(
           <div className="forge-overlay" role="dialog" aria-modal="true">
-            <form className="forge-modal" action={action}>
+            <form className="forge-modal" action={submit}>
               <input type="hidden" name="itemId" value={item?.id || ""} />
               <header>
                 <div>
