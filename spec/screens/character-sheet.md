@@ -47,7 +47,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 ## Dados e autorização
 
-- **Dados lidos/escritos:** a primeira resposta lê somente os campos essenciais do personagem e os usuários ativos vinculados à campanha. Habilidades, itens do personagem, modelos do Arsenal e imagem de corpo inteiro são lidos separadamente para suas abas. Gravações permanecem inalteradas.
+- **Dados lidos/escritos:** a primeira resposta lê somente os campos essenciais do personagem e os usuários ativos vinculados à campanha. Raça, classe, antecedente e nível pertencem ao registro `Character`; tendência, arquétipo futuro e família de origem pertencem a `overrides`. O autosave valida e persiste ambos os grupos pelo servidor, sem valores fixos no cliente. Habilidades, itens do personagem, modelos do Arsenal e imagem de corpo inteiro são lidos separadamente para suas abas.
 - **Escopo de campanha/personagem:** consultas de item e personagem incluem campanha e personagem da rota.
 - **Checagem no servidor:** `currentSession` e `requireCampaignAccess(..., "manage")` antes da persistência.
 - **Arquivos/broadcasts envolvidos:** imagens são servidas por rota de asset privada e autorizada por campanha; a rota usa cache privado revalidável por `ETag` e só responde 304 após a autorização; esta tela não documenta broadcasts.
@@ -79,3 +79,4 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 | 2026-10-16 | PER-002 | Estado protegido de carregamento e erro recuperável; dados essenciais primeiro; Equipamento e Habilidades com streaming próprio. |
 | 2026-10-16 | PER-001 | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |
 | 2026-10-16 | Tasks de evolução da ficha | Direção de produto registrada; nenhuma implementação realizada. |
+| 2026-11-12 | PER-018 | Contrato de vinculação da Identidade validado contra dados reais do Krev Zektra e coberto por teste de schema; nenhuma correção de dado foi necessária. |

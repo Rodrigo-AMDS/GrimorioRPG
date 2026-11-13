@@ -238,3 +238,18 @@
 - **Objetivo:** retirar o formulário de peso da inspeção de itens do personagem, mantendo o cálculo da carga e o peso definido no modelo do Arsenal.
 - **Critérios de aceite:** nenhum campo ou botão de edição de peso aparece no Equipamento do personagem; resumo de carga continua correto; Arsenal permanece com a definição de peso; desktop e 390 px sem regressão.
 - **Commit:** a definir após aceite.
+
+<a id="per-018"></a>
+## [x] PER-018 — Validar e corrigir vinculação da Identidade (TASK-015 V2)
+
+- **Status:** Concluída
+- **Origem:** backlog V2 aprovado pelo usuário; esta é a prioridade crítica antes dos demais refinamentos visuais.
+- **Specs afetadas:** spec/screens/character-sheet.md e spec/system/security-and-data.md se houver alteração de persistência.
+- **Objetivo:** confirmar que cada campo estrutural da Identidade carrega, edita e persiste pelo contrato real, sem valores fixos no frontend.
+- **Referência de validação:** Krev Zektra — Draconato Negro, Ladino, Criminoso, Ladrão, Casa Zektra e nível 1.
+- **Implementação:** não foi necessária correção de dados nem valor fixo no frontend. Foi adicionado teste de contrato para o schema de atualização dos campos estruturais.
+- **Revisão lógica:** os campos base são carregados de Character e enviados por seus nomes reais ao updateCharacterSchema; o autosave mantém Arquétipo e Família dentro de overrides antes de chamar updateCharacter; a rota continua exigindo sessão e o serviço refaz a autorização de gerenciamento na campanha antes de persistir. Nenhuma escrita foi feita no banco durante a investigação.
+- **Verificações:** npm test -- --run passou (5 arquivos, 10 testes); npx tsc --noEmit passou; npm run prisma:validate passou; git diff --check passou.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** test(personagem): validate identity field bindings.
+
