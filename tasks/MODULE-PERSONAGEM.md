@@ -4,10 +4,10 @@
 
 ## Resumo
 
-- Planejadas: 8
+- Planejadas: 0
 - Em andamento: 0
-- Em validação: 0
-- Concluídas: 18
+- Em validação: 1
+- Concluídas: 28
 - Bloqueadas: 0
 
 <a id="per-001"></a>
@@ -439,3 +439,53 @@
 - **Fluxo para validação:** abrir uma ficha com sessão de Mestre; confirmar retorno para Aventureiros, nome, jogador, espécie, classe e nível; conferir os seis cards de atributos, editar um valor e confirmar o modificador; alternar as abas, testar em 390 px e confirmar que autosave, retrato e navegação continuam funcionando sem rolagem horizontal.
 - **Validação do usuário:** aceita em 13/11/2026.
 - **Commit:** `refactor(personagem): padroniza componentes reutilizáveis`.
+
+<a id="per-028"></a>
+## [x] PER-028 — Corrigir alinhamento do campo Nível
+
+- **Status:** Concluída
+- **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** manter a label Nível e seu input no mesmo container, na primeira coluna e com largura proporcional ao valor numérico.
+- **Escopo:** corrigir somente a composição visual e o grid do campo, preservando binding, validação, autosave e persistência.
+- **Não inclui:** alterar regras de negócio, schema ou os demais campos da Identidade.
+- **Critérios de aceite:** label acima do input, ambos alinhados na primeira coluna, sem input excessivamente largo e sem regressão em 390 px.
+- **Implementação:** a regra genérica que tratava o último `label` da grade como uma linha especial foi removida. O próprio `label.identity-level-field` agora é um item da primeira coluna e organiza Nível e input em fluxo vertical, com controle de 88 px no desktop e largura disponível em 390 px. O `name="level"`, limites 1–20 e fluxo de autosave permanecem inalterados.
+- **Revisão lógica:** alteração somente estrutural/visual; o servidor continua recebendo o mesmo campo e validando o mesmo intervalo. Nenhuma consulta, autorização, persistência ou regra de cálculo foi alterada. Não há margens artificiais nem posicionamento absoluto.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A conferência visual autenticada em desktop/390 px e a confirmação de persistência ficaram pendentes porque o navegador controlável não tinha sessão de Mestre.
+- **Fluxo para validação:** abrir Identidade em 100% de zoom, conferir desktop e 390 px, editar Nível e confirmar autosave/persistência.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `fix(personagem): corrige nivel e cards de atributos`.
+
+<a id="per-029"></a>
+## [x] PER-029 — Refinar composição dos cards de atributos
+
+- **Status:** Concluída
+- **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** remover a redundância visual dos nomes completos e apresentar sigla, valor e modificador centralizados.
+- **Escopo:** manter seis atributos, grade 3×2, valores e cálculo; expor o nome completo por tooltip acessível.
+- **Não inclui:** alterar valores, regras de cálculo, payload ou persistência.
+- **Critérios de aceite:** cards idênticos e simétricos, com sigla no topo, valor em destaque, modificador abaixo e nome completo disponível por tooltip acessível.
+- **Implementação:** as pseudo-etiquetas que renderizavam os nomes completos no canto superior esquerdo foram removidas. Os cards mantêm a grade 3×2 e exibem somente sigla, valor e modificador; o nome completo permanece apenas em `title` e rótulos acessíveis.
+- **Revisão lógica:** valores, `name`, limites, cálculo `floor((valor - 10) / 2)`, autosave e persistência não foram alterados; somente a apresentação e os nomes acessíveis foram refinados.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A conferência visual autenticada em desktop/390 px ficou pendente porque o navegador controlável não tinha sessão de Mestre; confirmar especificamente que os nomes completos não aparecem visualmente e que o tooltip continua disponível.
+- **Fluxo para validação:** conferir os seis cards em desktop e 390 px, editar um valor e confirmar o modificador e o autosave.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `fix(personagem): corrige nivel e cards de atributos`.
+
+<a id="per-030"></a>
+## [ ] PER-030 — Refinar indicador da aba selecionada
+
+- **Status:** Em validação
+- **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
+- **Specs afetadas:** `spec/screens/character-sheet.md`.
+- **Objetivo:** tornar o indicador ativo das quatro abas discreto, consistente e identificável por uma única linha dourada fina.
+- **Escopo:** estados ativo, inativo, hover e foco de Identidade, Condição, Equipamento e Habilidades.
+- **Não inclui:** alterar funcionamento, ordem, conteúdo ou autorização das abas.
+- **Critérios de aceite:** não há múltiplas camadas, sombra ou relevo exagerado; a aba ativa mantém contraste sutil, foco visível e navegação por teclado.
+- **Implementação:** a aba ativa usa fundo sutil e uma única borda inferior dourada de 1 px; a sombra e a pseudo-linha adicional foram removidas. Hover, foco visível e rolagem horizontal responsiva permanecem.
+- **Revisão lógica:** os quatro botões continuam nativos, com a mesma ordem, estado controlado e conteúdo; nenhuma ação, persistência, autorização ou carregamento de aba foi modificado.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A conferência visual autenticada em desktop/390 px e foco por teclado ficou pendente porque o navegador controlável não tinha sessão de Mestre.
+- **Fluxo para validação:** alternar as quatro abas em desktop e 390 px, usando mouse e teclado, e conferir ausência de overflow.
+- **Commit:** a definir após aceite.

@@ -225,9 +225,9 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 .character-save-status{min-height:0;transition:opacity .18s ease,transform .18s ease}.character-save-status--saved{border-color:rgba(115,150,107,.65);background:#182018;color:#c8e1b8}.character-save-status[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.character-save-status{transition:none}}
 
-/* PER-023: usa a largura livre da última linha sem abandonar as duas colunas. */
-.identity-list label:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;max-width:none!important}.identity-list label:last-child input{margin-top:0}
-@media(max-width:760px){.identity-list label:last-child{grid-column:auto;display:grid;grid-template-columns:1fr;gap:4px}.identity-list label:last-child input{margin-top:4px}}
+/* PER-028: o campo Nível segue a mesma estrutura vertical dos demais campos. */
+.identity-list .identity-level-field{grid-column:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%!important}.identity-list .identity-level-field input{width:88px;margin-top:0}
+@media(max-width:760px){.identity-list .identity-level-field{grid-column:auto}.identity-list .identity-level-field input{width:100%;margin-top:0}}
 
 /* PER-025: abas com estado ativo, foco e rolagem responsiva explícitos. */
 .character-sheet .sheet-tabs{position:relative;align-items:stretch;scrollbar-width:thin;scrollbar-color:rgba(197,164,107,.55) transparent}
@@ -249,9 +249,7 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 
 /* PER-020: atributos compactos, com nome completo visível e sigla preservada. */
 .sheet-abilities label{position:relative;min-height:64px;padding:6px 4px 5px;border-color:#473a31;background:linear-gradient(160deg,#1d1718,#151214);box-shadow:inset 0 1px rgba(255,255,255,.025)}
-.sheet-abilities label::before{position:absolute;top:5px;left:5px;color:#9d8d7d;font-size:7px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.sheet-abilities label:nth-child(1)::before{content:"Força"}.sheet-abilities label:nth-child(2)::before{content:"Destreza"}.sheet-abilities label:nth-child(3)::before{content:"Constituição"}.sheet-abilities label:nth-child(4)::before{content:"Inteligência"}.sheet-abilities label:nth-child(5)::before{content:"Sabedoria"}.sheet-abilities label:nth-child(6)::before{content:"Carisma"}
-.sheet-abilities label b{margin-top:10px;color:#e1bd78;font-size:9px;letter-spacing:.12em}.sheet-abilities input{font-size:22px;font-weight:700}.sheet-abilities label small{padding:1px 5px;border:1px solid rgba(197,164,107,.3);border-radius:999px;color:#d7b16d;font-size:10px;line-height:1.2}
+.sheet-abilities label b{margin-top:0;color:#e1bd78;font-size:9px;letter-spacing:.12em}.sheet-abilities input{font-size:22px;font-weight:700}.sheet-abilities label small{padding:1px 5px;border:1px solid rgba(197,164,107,.3);border-radius:999px;color:#d7b16d;font-size:10px;line-height:1.2}
 
 .arsenal-toast{position:fixed;z-index:120;right:24px;bottom:24px;display:flex;align-items:center;gap:14px;width:min(360px,calc(100vw - 32px));padding:13px 15px;border:1px solid #73966b;background:#182018;color:#d2e7c6;box-shadow:0 14px 36px #0008;font-size:12px}.arsenal-toast button{margin-left:auto;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}.arsenal-toast--error{border-color:#b8665d;background:#281719;color:#f1bcb2}
 
