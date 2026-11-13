@@ -41,11 +41,15 @@
 - **Commit:** `feat(navigation): adiciona sidebar recolhível`.
 
 <a id="nav-003"></a>
-## [ ] NAV-003 — Restaurar o layout novo de Personagens após navegação
+## [x] NAV-003 — Restaurar o layout novo de Personagens após navegação
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Origem:** novo relato de que voltar do Arsenal para Personagens exibe o layout legado, diferente da versão nova aprovada.
 - **Specs afetadas:** `spec/system/master-navigation.md` e nova spec da coleção de Personagens.
 - **Objetivo:** garantir que a rota de Personagens use o layout novo ao entrar diretamente, voltar do Arsenal ou navegar pela sidebar.
 - **Critérios de aceite:** nenhuma transição para o shell legado; rota ativa e links preservados; dados e autorização continuam escopados à campanha; desktop e larguras menores sem quebra.
-- **Commit:** a definir após aceite.
+- **Implementação:** a sidebar compartilhada usa classes próprias e CSS carregado após os estilos gerais, eliminando colisões com a sidebar administrativa anterior. A composição vertical, moldura, paleta, tipografia e rodapé seguem a imagem 2; a navegação fica na região central, com seleção por traço dourado. O chevron recolhe para 72 px, mantém tooltips e guarda o estado no navegador.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A conferência visual autenticada ficou pendente porque o controle do navegador não conseguiu identificar a URL da janela local com segurança; nenhum DDL foi executado.
+- **Revisão lógica:** a sidebar recebe dados da campanha após a autorização na rota; todos os links continuam escopados ao `campaignId`. O rodapé usa o usuário da sessão e a ação existente de encerrar sessão. Falha de armazenamento local pode impedir a preferência, sem afetar a navegação; foco, nomes acessíveis e saída permanecem disponíveis nos dois estados. O conteúdo principal usa a coluna correspondente a 312 ou 72 px.
+- **Fluxo para validação:** a 100% de zoom, abrir campanha, ficha e Arsenal; conferir a marca vertical, moldura e rodapé da imagem 2; recolher e expandir, navegar entre rotas para conferir persistência; testar foco, tooltips, saída e 390 px. Capturar os dois estados para comparação antes do aceite.
+- **Commit:** `feat(navigation): reconstrói sidebar do Grimório`.

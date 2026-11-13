@@ -17,6 +17,7 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 - O layout visual da sidebar existente na página da campanha é a referência para todas as áreas seguintes do Mestre.
 - Os ícones já associados às áreas no `MasterShell` devem ser preservados e incorporados à navegação padronizada.
 - No modo expandido, cada entrada apresenta ícone e rótulo. No modo recolhido, apresenta somente o ícone, mantendo nome acessível e ajuda visual ao foco/hover.
+- A superfície compartilhada segue a sidebar da Biblioteca: gradiente escuro, moldura interna discreta, símbolo acima do título serifado, subtítulo espaçado, divisórias finas e rodapé de sessão. A navegação ocupa a região central, com seleção por traço dourado e superfície sutil. O recolhimento usa apenas um chevron e persiste localmente entre rotas.
 - Página da campanha, ficha do personagem, criação de personagem, Arsenal, Bestiário, Cartografia, Crônicas, Sessões e Configurações usam o mesmo shell compartilhado.
 - A área ativa deve continuar identificável nos dois modos sem depender apenas de cor.
 - A mudança de rota não deve fazer a sidebar trocar de largura, estilo ou estado inesperadamente.
@@ -27,7 +28,7 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 - Desktop inicia no modo expandido até que outra preferência seja aprovada.
 - Um controle visível e acessível alterna entre expandido e recolhido.
 - O modo recolhido reserva apenas a largura necessária aos ícones e ao controle.
-- O estado recolhido é local à navegação atual; não é persistido entre rotas, sessões ou dispositivos.
+- O estado recolhido é guardado no navegador e reaplicado entre rotas.
 - Em telas pequenas, o padrão de menu deve ser conferido no Figma e não deve ser inferido do comportamento desktop.
 
 ## Autorização e dados
