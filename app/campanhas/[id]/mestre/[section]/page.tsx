@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { MasterShell, masterSections } from "@/components/master-shell";
+import { MasterShell } from "@/components/master-shell";
+import { masterSections } from "@/lib/master-navigation";
 import { canManageCampaign, requireCampaignAccess } from "@/lib/authorization";
 import { currentSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";

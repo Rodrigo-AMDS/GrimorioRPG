@@ -27,7 +27,7 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 - Desktop inicia no modo expandido até que outra preferência seja aprovada.
 - Um controle visível e acessível alterna entre expandido e recolhido.
 - O modo recolhido reserva apenas a largura necessária aos ícones e ao controle.
-- A persistência da preferência entre rotas, sessões ou dispositivos ainda precisa ser definida antes da implementação da task de recolhimento.
+- O estado recolhido é local à navegação atual; não é persistido entre rotas, sessões ou dispositivos.
 - Em telas pequenas, o padrão de menu deve ser conferido no Figma e não deve ser inferido do comportamento desktop.
 
 ## Autorização e dados
@@ -55,3 +55,4 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 |---|---|---|
 | 2026-10-16 | NAV-001 | Direção visual comum registrada; implementação pendente. |
 | 2026-10-16 | NAV-002 | Estado recolhido somente com ícones registrado; implementação pendente. |
+| 2026-11-13 | NAV-002 | Sidebar recolhível implementada com ícones, rótulos acessíveis, rota ativa e estado local à página. |

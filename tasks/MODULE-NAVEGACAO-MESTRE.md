@@ -24,15 +24,21 @@
 - **Commit:** `feat(navigation): unify master campaign sidebar`.
 
 <a id="nav-002"></a>
-## [ ] NAV-002 — Recolher a sidebar para ícones
+## [x] NAV-002 — Recolher a sidebar para ícones
 
-- **Status:** Planejada
+- **Status:** Concluída
+- **Origem:** backlog V2 enviado pelo usuário como TASK-020; menu lateral da ficha/campanha.
 - **Dependência:** NAV-001.
 - **Objetivo:** liberar espaço ao conteúdo mantendo navegação identificável e acessível.
 - **Inclui:** alternância por mouse/teclado, ícones, tooltips/rótulos acessíveis, transição e estado consistente durante a campanha.
-- **Decisão pendente:** persistência durante navegação, sessão ou entre acessos.
+- **Decisão:** estado local à página, sem persistência entre rotas, sessões ou acessos.
 - **Critérios de aceite:** rota ativa não depende só de cor; conteúdo ocupa o espaço liberado; sem overflow ou sobreposição.
-- **Commit:** a definir após aceite.
+- **Implementação:** a sidebar ganhou alternância por teclado e mouse, ícones centralizados, nomes acessíveis, tooltip nativo, `aria-current` para a rota ativa e transição de largura. O estado recolhido é local à página.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Não foram executados DDL, migrações ou alterações de banco.
+- **Revisão lógica:** a sidebar continua gerando somente links da campanha recebida pelo `MasterShell`; o modo recolhido altera apenas apresentação e largura, sem ocultar a rota ativa do leitor de tela. O controle informa `aria-expanded`, cada destino mantém nome acessível e `aria-current`, e o estado local não interfere em autorização, dados ou navegação do servidor. Em telas pequenas, o comportamento compacto existente foi preservado.
+- **Fluxo para validação:** abrir uma tela interna do Mestre; clicar em `Recolher`, confirmar que a sidebar vira uma faixa de ícones e que o conteúdo ocupa o espaço; passar o cursor e usar Tab para conferir nomes; confirmar a rota ativa com ícone e `aria-current`; expandir novamente; testar em 390 px e navegar entre Personagens, Arsenal e Configurações.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `feat(navigation): adiciona sidebar recolhível`.
 
 <a id="nav-003"></a>
 ## [ ] NAV-003 — Restaurar o layout novo de Personagens após navegação
