@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ConditionEditor } from "@/components/condition-editor";
+import type { AbilityScores } from "@/lib/condition-rules";
 
 type ItemKind = "WEAPON" | "ARMOR" | "GEAR" | "DOCUMENT" | "CONSUMABLE" | "TREASURE";
 type Item = { name: string; quantity: number; description: string; equipped: boolean; kind?: ItemKind; slot?: string; imageUrl?: string; damage?: string; damageType?: string; documentUrl?: string };
@@ -9,8 +10,8 @@ type SheetDetails = { portraitUrl?: string; armorClass?: number; speed?: string;
 const clean = (value: unknown): SheetDetails => value && typeof value === "object" ? value as SheetDetails : {};
 const emptyItem = (): Item => ({ name: "", quantity: 1, description: "", equipped: false, kind: "GEAR", slot: "MOCHILA" });
 
-export function SheetDetailsEditor({ initial, mode = "condition" }: { initial: unknown; mode?: "condition" | "equipment" }) {
-  return mode === "condition" ? <ConditionEditor initial={initial} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
+export function SheetDetailsEditor({ initial, mode = "condition", abilities, level }: { initial: unknown; mode?: "condition" | "equipment"; abilities?: AbilityScores; level?: number }) {
+  return mode === "condition" ? <ConditionEditor initial={initial} abilities={abilities} level={level} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
 }
 
 function EquipmentDetailsEditor({ initial, mode = "equipment" }: { initial: unknown; mode?: "equipment" }) {

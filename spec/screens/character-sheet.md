@@ -2,7 +2,7 @@
 
 > Estado: atual, com evolução planejada
 > Última atualização: 2026-11-12
-> Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição](../../tasks/MODULE-PERSONAGEM.md#per-004), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008), [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009) e [prioridade do retrato](../../tasks/MODULE-PERSONAGEM.md#per-012)
+> Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição inicial](../../tasks/MODULE-PERSONAGEM.md#per-004), [reestruturação funcional da Condição](../../tasks/MODULE-PERSONAGEM.md#per-031), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008), [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009) e [prioridade do retrato](../../tasks/MODULE-PERSONAGEM.md#per-012)
 
 ## Identificação
 
@@ -14,7 +14,7 @@
 
 ## Estrutura e conteúdo
 
-A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, é solicitada com prioridade alta e decodificação assíncrona; novos uploads grandes são reduzidos no navegador para uma versão WebP de até 768 px. O estado de carregamento/erro mantém o mesmo espaço visual e permite recuperação por novo upload. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. A composição atual da Identidade usa cabeçalho contextual reutilizável, formulário em duas colunas no desktop, atributos compactos com sigla, valor e modificador em uma grade reutilizável, e controles de salvamento que ocupam espaço apenas durante pendência, gravação ou erro. Em larguras menores, os campos voltam a uma coluna sem rolagem horizontal. Condição organiza métricas de combate, perícias em tabela, proficiências separadas, inspiração, salvaguardas contra morte, deslocamento em metros, bônus com sinal explícito e dado de vida por opções. As demais seções aparecem na aba correspondente. Alterações são salvas automaticamente após uma pausa curta de digitação, com estados visíveis de pendência, salvamento, sucesso e erro recuperável.
+A ficha é dividida em Identidade, Condição, Equipamento e Habilidades. A página mostra o nome, classe, nível e espécie do personagem. Identidade contém campos estruturais, atributos e um retrato que ocupa a altura restante do cartão lateral, alinhando sua base ao cartão de campos no desktop. A imagem usa contenção proporcional, sem deformação ou corte, é solicitada com prioridade alta e decodificação assíncrona; novos uploads grandes são reduzidos no navegador para uma versão WebP de até 768 px. O estado de carregamento/erro mantém o mesmo espaço visual e permite recuperação por novo upload. Em larguras menores, os cartões são empilhados e o retrato assume proporção horizontal. A composição atual da Identidade usa cabeçalho contextual reutilizável, formulário em duas colunas no desktop, atributos compactos com sigla, valor e modificador em uma grade reutilizável, e controles de salvamento que ocupam espaço apenas durante pendência, gravação ou erro. Em larguras menores, os campos voltam a uma coluna sem rolagem horizontal. Condição organiza cinco métricas de combate, vitalidade com barra proporcional e ações locais de dano/cura/PV temporários, estado atual, condições oficiais, exaustão, concentração, inspiração, testes contra a morte, seis testes de resistência calculados, 18 perícias em duas colunas alfabéticas com proficiência/especialização, Percepção Passiva, proficiências em tags, defesas, dados de vida e descansos confirmáveis. A implementação da Condição usa as regras de D&D 5e de 2014 e não aplica penalidades ou automações de regras ainda não validadas. As demais seções aparecem na aba correspondente. Alterações são salvas pelo formulário autorizado existente, preservando o JSON de `overrides`.
 
 Equipamento mostra slots, resumo de carga, a mochila do personagem, itens do Arsenal que podem ser adicionados e um cartão de inspeção para detalhes do item. O resumo informa carga atual, capacidade máxima e estado normal/próximo/excedido; a capacidade usa os atributos/status persistidos do personagem e a regra de tamanho/Força aprovada para D&D 2024, enquanto pesos ausentes são explicitados. O Mestre define o peso unitário somente no Arsenal; a ficha apenas lê esse peso para calcular o total, que considera quantidade × peso. Armas podem ser destinadas aos conjuntos principal ou secundário; cada conjunto exibe um único título e dois slots lado a lado para mão 1 e mão 2. Há também dois slots de anel e um quadrado de iluminação com ícones dourados fornecidos pelo produto para capacete, amuleto, luva, anel, iluminação, capa, peitoral, bota e mãos; os ícones aparecem nos estados vazios e não alteram a persistência. O slot de iluminação aguarda a extensão do enum persistido antes de aceitar gravação. A mochila oferece busca por nome, filtro por tipo e estados distintos de vazio e nenhum resultado, sem uma contagem fracionada no cabeçalho. Itens com slot configurado usam esse slot. A ação de desequipar também está disponível na inspeção do item.
 
@@ -27,6 +27,8 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - A aba Habilidades deixa de tratar todo conteúdo como uma habilidade genérica. Truques, magias e demais grupos definidos para a ficha ficam separados; conteúdos padronizados são cadastrados em catálogo próprio e vinculados ao personagem, de modo análogo a modelos do Arsenal e instâncias do inventário.
 - Os quadrados dos slots de mãos serão ampliados para manter ícone, conteúdo e o estado “Vazio” integralmente dentro das bordas em desktop e 390 px.
 - A definição de peso dos itens permanece no Arsenal; a inspeção do personagem não oferece edição manual de peso.
+- A aba Condição será evoluída na [PER-031](../../tasks/MODULE-PERSONAGEM.md#per-031) para reunir estatísticas de combate, vitalidade, perícias calculadas, condições, concentração, morte, inspiração, proficiências, defesas, dados de vida e descansos, usando somente D&D 5e de 2014 após validação das regras e do modelo de dados.
+- A PER-031 está em validação: dano absorve PV temporários antes dos PV atuais; cura é limitada aos PV máximos; PV temporários substituem o valor anterior; dano durante concentração exibe um alerta para teste de Constituição, sem rolar ou aplicar resultado automaticamente; descansos alteram somente os recursos registrados no painel.
 
 ## Estados
 
@@ -45,7 +47,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - O retrato da Identidade usa uma área lateral ampliada no desktop, com imagem contida proporcionalmente, fundo integrado e ação circular discreta para importar; o nome da ação permanece disponível por acessibilidade e tooltip. Em 390 px o quadro reduz sua altura sem provocar rolagem horizontal.
 - No desktop, o campo Nível permanece na primeira coluna da grade de Identidade, com rótulo diretamente acima do controle e largura proporcional ao valor numérico; em 390 px ele volta ao fluxo de uma coluna sem perder a validação.
 - Formulário, retrato e atributos compartilham superfícies escuras em camadas sutis; bordas secundárias têm contraste reduzido e o dourado fica reservado para foco, ação e informação importante.
-- As abas Identidade, Condição, Equipamento e Habilidades preservam a ordem e usam fundo, sublinhado e foco visível para comunicar o estado ativo; em telas estreitas podem rolar horizontalmente sem alargar a ficha.
+- As abas Identidade, Condição, Equipamento e Habilidades preservam a ordem e usam uma única linha dourada fina, fundo sutil e foco visível para comunicar o estado ativo; em telas estreitas podem rolar horizontalmente sem alargar a ficha.
 - O Mestre altera os dados estruturais e salva a ficha.
 - Ao equipar, o cliente faz atualização otimista; uma falha restaura o snapshot anterior.
 - A ação no servidor valida sessão, permissão de gerenciamento, campanha, personagem, item e slot. Slots incompatíveis são liberados e o equipamento novo é persistido na mesma transação.
@@ -74,6 +76,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - Definir suporte de multiclasse para Dados de Vida; a primeira versão oferece as opções de dado para personagens de uma única classe.
 - Definir debounce, indicador de estado, tratamento de conflito e recuperação de erro do salvamento automático.
 - Definir a taxonomia de truques, magias, características de classe/espécie/antecedente, talentos e recursos, além da política para conteúdo homebrew.
+- Validar, antes da implementação da PER-031, quais regras de D&D 5e de 2014 e quais fontes licenciadas/abertas estão disponíveis no projeto para vitalidade, condições, descansos, testes contra a morte e modificadores passivos.
 
 ## Histórico
 
@@ -85,6 +88,11 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 | 2026-11-12 | PER-015 | Slots de mãos ampliados para manter ícone, conteúdo e o estado “Vazio” dentro das bordas em desktop e 390 px. |
 | 2026-11-12 | PER-016 | Edição manual de peso removida da inspeção do personagem; o cálculo continua lendo o peso definido no Arsenal. |
 | 2026-11-13 | PER-027 | Cabeçalho contextual e grade de atributos da ficha extraídos para componentes reutilizáveis, sem alterar o contrato de autosave. |
+| 2026-11-13 | PER-028 | Campo Nível alinhado em um único container na primeira coluna, com largura numérica proporcional. |
+| 2026-11-13 | PER-029 | Cards de atributos simplificados para sigla, valor e modificador, com nomes completos em rótulos e tooltip acessíveis. |
+| 2026-11-13 | PER-030 | Indicador ativo das abas reduzido a uma linha dourada fina, sem relevo ou sombra extra. |
+| 2026-11-13 | PER-031 | Reestruturação funcional planejada para a aba Condição, com regras de D&D 5e de 2014 e preservação de dados/autorização. |
+| 2026-11-13 | PER-031 | Implementação da aba Condição em validação: cálculos, vitalidade, condições, defesas, proficiências, morte, concentração, inspiração e descansos. |
 | 2026-11-12 | PER-017 | Identidade reorganizada em composição compacta, com cabeçalho contextual, atributos com modificadores e feedback de autosave não permanente. |
 | 2026-10-16 | PER-005 | Conjuntos de mãos reorganizados, anéis e iluminação adicionados ao quadro, CA separada e vazios com símbolos contextuais. |
 | 2026-11-10 | PER-010 | Ícones fornecidos pelo produto aplicados aos slots vazios de equipamento, preservando texto acessível e regras existentes. |

@@ -6,7 +6,7 @@
 
 - Planejadas: 0
 - Em andamento: 0
-- Em validação: 1
+- Em validação: 2
 - Concluídas: 28
 - Bloqueadas: 0
 
@@ -489,3 +489,31 @@
 - **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A conferência visual autenticada em desktop/390 px e foco por teclado ficou pendente porque o navegador controlável não tinha sessão de Mestre.
 - **Fluxo para validação:** alternar as quatro abas em desktop e 390 px, usando mouse e teclado, e conferir ausência de overflow.
 - **Commit:** a definir após aceite.
+
+<a id="per-031"></a>
+## [ ] PER-031 — Reestruturar funcionalmente a aba Condição
+
+- **Status:** Em validação
+- **Prioridade:** Alta
+- **Origem:** nova task enviada pelo usuário em 13/11/2026, com referência visual anexada.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md), [segurança e dados](../spec/system/security-and-data.md) quando houver escrita ou leitura nova.
+- **Dependência:** PER-004 (estrutura inicial da aba Condição); validar o modelo existente antes de alterar persistência.
+- **Objetivo:** transformar Condição em um painel funcional de acompanhamento de combate, vitalidade, perícias, condições, descansos e características defensivas, preservando a identidade visual aprovada da ficha.
+- **Escopo:** reorganizar estatísticas principais; implementar vitalidade e ações de dano/cura/PV temporários; testes de resistência; cálculo e especialização de perícias em duas colunas alfabéticas; condições ativas e exaustão; testes contra a morte; inspiração e concentração; percepção passiva; proficiências estruturadas; resistências, imunidades e vulnerabilidades; dados de vida; descanso curto/longo; componentes visuais consistentes e layout responsivo.
+- **Regras:** usar exclusivamente D&D 5e de 2014 nesta entrega; consultar o material disponibilizado no projeto; não copiar textos proprietários integralmente; não aplicar penalidades ou automações sem regra validada.
+- **Não inclui:** modificar a sidebar ou a aba Identidade aprovadas; misturar regras de 2024; substituir dados existentes por valores fictícios; implementar automações mecânicas sem validação; alterar autorização de campanha/personagem sem atualizar a spec de segurança.
+- **Critérios de aceite:**
+  - estatísticas, vitalidade, resistências e perícias exibem valores calculados a partir dos dados do personagem, com ajustes manuais separados e sem valores fixos de simulação;
+  - as 18 perícias permanecem disponíveis, distribuídas em duas colunas no desktop e reorganizadas responsivamente, com estados sem proficiência, proficiente e especialização;
+  - condições, concentração, inspiração, morte, dados de vida e descansos possuem estados claros, ações autorizadas, confirmação quando necessário e recuperação de erro;
+  - proficiências, idiomas, resistências, imunidades e vulnerabilidades preservam dados existentes e admitem registros personalizados sem duplicação indevida;
+  - regras de PV temporários, cura, testes contra a morte, descanso e percepção passiva são verificadas antes de ativar sua aplicação automática;
+  - controles, foco, tooltips, indicadores e campos numéricos seguem a identidade Dark Fantasy, sem containers de altura fixa desnecessários ou overflow em 100% de zoom;
+  - queries, escritas, downloads e broadcasts permanecem isolados por campanha/personagem e por papel autorizado, sem expor segredos do Mestre ao jogador.
+- **Implementação:** a aba agora recebe os seis atributos persistidos para calcular salvaguardas, perícias, especialização e Percepção Passiva. O painel inclui estatísticas editáveis, PV atuais/máximos/temporários com barra proporcional, dano com absorção de PV temporários, cura limitada, condições oficiais com origem/duração, exaustão sem penalidade automática, concentração com alerta após dano, inspiração, indicadores de morte, proficiências em tags, defesas estruturadas, dados de vida e descansos confirmáveis. Os dados continuam no `overrides` JSON enviado pelo formulário existente; condições legadas sem id são normalizadas sem descartar conteúdo.
+- **Regras implementadas:** a entrega segue D&D 5e de 2014 conforme o texto consolidado enviado pelo usuário; PV temporários não acumulam, cura respeita PV máximos, testes contra morte usam três indicadores por estado e dano durante concentração gera apenas alerta para avaliação do teste de Constituição. Penalidades de condições, morte instantânea, resultados naturais e recuperação de recursos não são aplicados automaticamente sem integração validada.
+- **Revisão lógica:** a página continua protegida por sessão e `requireCampaignAccess(..., "manage")`; nenhuma query, rota, DDL ou contrato de autorização foi ampliado. O autosave/formulário existente persiste o JSON completo, preservando dados legados e campos de Identidade. Ações rápidas são locais até o salvamento autorizado; descanso curto não cura sem dado disponível; descanso longo recupera somente PV, metade dos dados de vida registrados e reduz uma exaustão. Ações de equipamento, Habilidades, sidebar e Identidade permanecem fora da mudança.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (6 arquivos, 14 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). Não foram executadas migrações, DDL, `db push`, reset ou banco remoto. A validação visual autenticada e a persistência pelo navegador ainda dependem de sessão de Mestre disponível.
+- **Fluxo para validação:** abrir uma ficha com sessão de Mestre em 100% de zoom; conferir os cinco cards superiores, testar dano/cura/PV temporários, adicionar/remover condição, marcar concentração e receber dano, marcar inspiração, alternar os seis testes de resistência, proficiência/especialização nas 18 perícias, tags de proficiências/defesas, indicadores de morte e confirmações de descanso; salvar/recarregar e repetir em 1366×768, 1440×900, 1920×1080 e viewport estreita; confirmar que Identidade e sidebar não mudaram.
+- **Validação do usuário:** pendente.
+- **Commit:** `feat(personagem): reestrutura aba condição`.
