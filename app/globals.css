@@ -226,6 +226,15 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 .identity-list label:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;max-width:none!important}.identity-list label:last-child input{margin-top:0}
 @media(max-width:760px){.identity-list label:last-child{grid-column:auto;display:grid;grid-template-columns:1fr;gap:4px}.identity-list label:last-child input{margin-top:4px}}
 
+/* PER-025: abas com estado ativo, foco e rolagem responsiva explícitos. */
+.character-sheet .sheet-tabs{position:relative;align-items:stretch;scrollbar-width:thin;scrollbar-color:rgba(197,164,107,.55) transparent}
+.character-sheet .sheet-tabs button{position:relative;border-radius:6px;color:#a9957c;transition:color .16s ease,background .16s ease,box-shadow .16s ease}
+.character-sheet .sheet-tabs button:hover{background:rgba(197,164,107,.08);color:#ead1a0}
+.character-sheet .sheet-tabs button:focus-visible{outline:2px solid #e3c17f;outline-offset:-2px;box-shadow:0 0 0 3px rgba(227,193,127,.18)}
+.character-sheet .sheet-tabs button.active{background:linear-gradient(180deg,rgba(197,164,107,.16),rgba(197,164,107,.05));color:#f1d9a6;box-shadow:inset 0 -2px #d3ad6d}
+.character-sheet .sheet-tabs button.active::after{content:"";position:absolute;right:18%;bottom:-3px;left:18%;height:2px;border-radius:99px;background:#e3bd76}
+@media(max-width:760px){.character-sheet .sheet-tabs{scroll-snap-type:x proximity}.character-sheet .sheet-tabs button{scroll-snap-align:start}.character-sheet .sheet-tabs button.active::after{right:14%;left:14%}}
+
 /* PER-024: superfícies integradas, com bordas secundárias discretas. */
 .character-sheet{border-color:rgba(197,164,107,.34);background:linear-gradient(145deg,#211a1c,#171315 72%);box-shadow:6px 8px 0 #0d0b0c, inset 0 1px rgba(255,255,255,.025)}
 .identity-list{border-color:rgba(126,99,70,.68);background:linear-gradient(145deg,#1b1617,#171315);box-shadow:inset 0 1px rgba(255,255,255,.025)}

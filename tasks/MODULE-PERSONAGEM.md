@@ -387,9 +387,9 @@
 - **Commit:** `style(personagem): integra superfícies da ficha`.
 
 <a id="per-025"></a>
-## [ ] PER-025 — Refinar navegação por abas (TASK-023 V2)
+## [x] PER-025 — Refinar navegação por abas (TASK-023 V2)
 
-- **Status:** Em andamento
+- **Status:** Concluída
 - **Prioridade:** Média
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -397,13 +397,16 @@
 - **Escopo:** distinção da aba ativa, hover, foco, espaçamentos e navegação horizontal responsiva.
 - **Não inclui:** alterar conteúdo, autorização ou ordem das seções sem decisão aprovada.
 - **Critérios de aceite:** aba ativa identificável sem depender apenas de cor; foco visível; navegação por teclado; sem overflow indevido.
-- **Verificações previstas:** navegador desktop/mobile, teclado, foco, leitor de tela e quatro abas.
-- **Commit:** a definir após aceite.
+- **Implementação:** as quatro abas mantêm a ordem e recebem hover, fundo ativo, sublinhado independente de cor e foco visível; em telas estreitas a navegação usa rolagem horizontal com pontos de encaixe, sem expandir a página.
+- **Revisão lógica:** nenhuma aba, conteúdo, autorização ou persistência foi alterada. Os controles continuam botões nativos, navegáveis por teclado, e o estado ativo permanece controlado pelo componente existente.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Conferir visualmente quatro abas, foco, teclado, leitor de tela e 390 px no aceite.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `style(personagem): refina navegação por abas`.
 
 <a id="per-026"></a>
 ## [ ] PER-026 — Validar resultado e executar regressão da ficha (TASK-024 V2)
 
-- **Status:** Planejada
+- **Status:** Em andamento
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário; task final do ciclo V2.
 - **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md` se houver achado de autorização.

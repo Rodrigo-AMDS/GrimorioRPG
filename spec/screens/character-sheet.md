@@ -45,6 +45,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - O retrato da Identidade usa uma área lateral ampliada no desktop, com imagem contida proporcionalmente, fundo integrado e ação circular discreta para importar; o nome da ação permanece disponível por acessibilidade e tooltip. Em 390 px o quadro reduz sua altura sem provocar rolagem horizontal.
 - No desktop, o campo Nível ocupa a linha completa da grade de Identidade com rótulo e controle alinhados, aproveitando o espaço livre sem alterar o conjunto de campos; em 390 px ele volta ao fluxo de uma coluna.
 - Formulário, retrato e atributos compartilham superfícies escuras em camadas sutis; bordas secundárias têm contraste reduzido e o dourado fica reservado para foco, ação e informação importante.
+- As abas Identidade, Condição, Equipamento e Habilidades preservam a ordem e usam fundo, sublinhado e foco visível para comunicar o estado ativo; em telas estreitas podem rolar horizontalmente sem alargar a ficha.
 - O Mestre altera os dados estruturais e salva a ficha.
 - Ao equipar, o cliente faz atualização otimista; uma falha restaura o snapshot anterior.
 - A ação no servidor valida sessão, permissão de gerenciamento, campanha, personagem, item e slot. Slots incompatíveis são liberados e o equipamento novo é persistido na mesma transação.
