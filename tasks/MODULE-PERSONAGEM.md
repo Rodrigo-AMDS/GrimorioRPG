@@ -370,9 +370,9 @@
 - **Commit:** `refactor(personagem): distribui campos da identidade`.
 
 <a id="per-024"></a>
-## [ ] PER-024 — Refinar superfícies e bordas (TASK-022 V2)
+## [x] PER-024 — Refinar superfícies e bordas (TASK-022 V2)
 
-- **Status:** Em andamento
+- **Status:** Concluída
 - **Prioridade:** Média
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -380,13 +380,16 @@
 - **Escopo:** remover bordas externas redundantes, reduzir contraste secundário, diferenciar containers por tonalidades sutis e preservar o dourado como destaque.
 - **Não inclui:** trocar identidade visual, paleta aprovada ou estrutura funcional da ficha.
 - **Critérios de aceite:** hierarquia visual clara; bordas secundárias discretas; containers distinguíveis; contraste acessível em desktop e mobile.
-- **Verificações previstas:** navegador, contraste, foco, movimento reduzido e 390 px.
-- **Commit:** a definir após aceite.
+- **Implementação:** a superfície externa da ficha, o formulário, o retrato e os cards de atributos agora usam camadas escuras coordenadas, bordas secundárias suavizadas e realce dourado reservado para foco e informação. Sombras internas discretas preservam separação sem criar molduras redundantes.
+- **Revisão lógica:** alteração exclusivamente visual; conteúdo, campos, ações, estados de autosave, autorização, persistência e responsividade estrutural permanecem inalterados. O foco continua distinguível e o contraste principal não depende apenas da borda.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Conferir visualmente contraste, foco, movimento reduzido e 390 px no aceite.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `style(personagem): integra superfícies da ficha`.
 
 <a id="per-025"></a>
 ## [ ] PER-025 — Refinar navegação por abas (TASK-023 V2)
 
-- **Status:** Planejada
+- **Status:** Em andamento
 - **Prioridade:** Média
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
