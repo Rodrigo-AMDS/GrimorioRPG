@@ -302,9 +302,9 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-020"></a>
-## [ ] PER-020 — Refinar cards de atributos (TASK-017 V2)
+## [x] PER-020 — Refinar cards de atributos (TASK-017 V2)
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -312,8 +312,12 @@
 - **Escopo:** sigla no topo, valor em destaque, modificador próximo, nome completo por tooltip ou texto secundário, menos espaço vazio, contraste e bordas mais discretos.
 - **Não inclui:** alteração dos valores, regras de cálculo ou contrato de persistência.
 - **Critérios de aceite:** grade 3×2 preservada; modificador corresponde ao valor; nomes completos acessíveis; cards compactos e legíveis em desktop e 390 px.
-- **Verificações previstas:** TypeScript, testes do cálculo, navegador em desktop/mobile, foco, tooltip/texto acessível e ausência de overflow.
-- **Commit:** a definir após aceite.
+- **Implementação:** os cards mantêm a grade 3×2 e agora exibem o nome completo do atributo, sigla, valor editável em destaque e modificador em uma cápsula dourada. Bordas e fundos foram suavizados para reduzir ruído visual e o tamanho foi compactado sem mudar os campos enviados pelo autosave.
+- **Revisão lógica:** a mudança é somente de apresentação; os seis `name` dos inputs, limites, fórmula `floor((valor - 10) / 2)`, persistência, autorização e autosave permanecem inalterados. O nome completo não depende apenas da cor e os cards continuam dentro da coluna em mobile.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A validação visual final em 1366×768 e 390 px deve confirmar a grade 3×2, legibilidade, foco e ausência de overflow.
+- **Fluxo para conferência:** abra a aba Identidade, confirme os seis nomes completos e siglas, altere um valor e observe que o modificador corresponde ao cálculo; repita em 390 px e use Tab para confirmar foco e edição sem rolagem horizontal.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `feat(personagem): refina cards de atributos`.
 
 <a id="per-021"></a>
 ## [ ] PER-021 — Substituir mensagem permanente de salvamento (TASK-018 V2)

@@ -40,6 +40,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 ## Interações e regras
 
+- Os seis atributos aparecem em grade 3×2; cada card mostra nome completo, sigla, valor editável e modificador calculado com `floor((valor - 10) / 2)`, sem alterar o valor persistido nem o contrato do autosave.
 - O retrato da Identidade usa uma área lateral ampliada no desktop, com imagem contida proporcionalmente, fundo integrado e ação circular discreta para importar; o nome da ação permanece disponível por acessibilidade e tooltip. Em 390 px o quadro reduz sua altura sem provocar rolagem horizontal.
 - O Mestre altera os dados estruturais e salva a ficha.
 - Ao equipar, o cliente faz atualização otimista; uma falha restaura o snapshot anterior.
@@ -73,6 +74,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 ## Histórico
 
 | Data | Task | Mudança entregue |
+| 2026-11-12 | PER-020 | Cards de atributos compactados, com nomes completos, valores destacados e modificadores em destaque, mantendo a grade 3×2. |
 | 2026-11-12 | PER-019 | Retrato da Identidade ampliado no desktop, integrado ao fundo e com upload discreto, acessível e responsivo. |
 |---|---|---|
 | 2026-11-12 | PER-015 | Slots de mãos ampliados para manter ícone, conteúdo e o estado “Vazio” dentro das bordas em desktop e 390 px. |

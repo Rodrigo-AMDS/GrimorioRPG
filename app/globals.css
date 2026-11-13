@@ -217,3 +217,9 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 .totem-upload b{display:none}.totem-upload:focus-within{outline:2px solid #e3c17f;outline-offset:2px}.totem-upload span{font-size:18px;color:#e6c27b}
 @media(max-width:900px){.identity-layout{grid-template-columns:minmax(0,1fr) 280px}.identity-right{grid-template-rows:180px auto}.identity-right>.identity-totem{height:180px;min-height:180px}}
 @media(max-width:760px){.identity-layout{grid-template-columns:1fr}.identity-right{grid-template-rows:170px auto}.identity-right>.identity-totem{height:170px;min-height:170px}.identity-totem img{padding:5px}}
+
+/* PER-020: atributos compactos, com nome completo visível e sigla preservada. */
+.sheet-abilities label{position:relative;min-height:64px;padding:6px 4px 5px;border-color:#473a31;background:linear-gradient(160deg,#1d1718,#151214);box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.sheet-abilities label::before{position:absolute;top:5px;left:5px;color:#9d8d7d;font-size:7px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sheet-abilities label:nth-child(1)::before{content:"Força"}.sheet-abilities label:nth-child(2)::before{content:"Destreza"}.sheet-abilities label:nth-child(3)::before{content:"Constituição"}.sheet-abilities label:nth-child(4)::before{content:"Inteligência"}.sheet-abilities label:nth-child(5)::before{content:"Sabedoria"}.sheet-abilities label:nth-child(6)::before{content:"Carisma"}
+.sheet-abilities label b{margin-top:10px;color:#e1bd78;font-size:9px;letter-spacing:.12em}.sheet-abilities input{font-size:22px;font-weight:700}.sheet-abilities label small{padding:1px 5px;border:1px solid rgba(197,164,107,.3);border-radius:999px;color:#d7b16d;font-size:10px;line-height:1.2}
