@@ -218,6 +218,10 @@ label { display:grid; gap:8px; color:var(--muted); font-size:13px; margin:16px 0
 @media(max-width:900px){.identity-layout{grid-template-columns:minmax(0,1fr) 280px}.identity-right{grid-template-rows:180px auto}.identity-right>.identity-totem{height:180px;min-height:180px}}
 @media(max-width:760px){.identity-layout{grid-template-columns:1fr}.identity-right{grid-template-rows:170px auto}.identity-right>.identity-totem{height:170px;min-height:170px}.identity-totem img{padding:5px}}
 
+/* PER-021: o estado salvo aparece apenas como confirmação transitória. */
+.character-save-status{min-height:0;transition:opacity .18s ease,transform .18s ease}.character-save-status--saved{border-color:rgba(115,150,107,.65);background:#182018;color:#c8e1b8}.character-save-status[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.character-save-status{transition:none}}
+
 /* PER-020: atributos compactos, com nome completo visível e sigla preservada. */
 .sheet-abilities label{position:relative;min-height:64px;padding:6px 4px 5px;border-color:#473a31;background:linear-gradient(160deg,#1d1718,#151214);box-shadow:inset 0 1px rgba(255,255,255,.025)}
 .sheet-abilities label::before{position:absolute;top:5px;left:5px;color:#9d8d7d;font-size:7px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}

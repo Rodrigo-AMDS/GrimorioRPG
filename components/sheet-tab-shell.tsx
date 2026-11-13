@@ -13,6 +13,7 @@ export function SheetTabShell({ children }: { children: React.ReactNode }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<(typeof tabs)[number][0]>("identity");
   const [status, setStatus] = useState<"pending" | "saving" | "saved" | "error">("saved");
+  const [savedNotice, setSavedNotice] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queuedRef = useRef<Record<string, FormDataEntryValue> | null>(null);
@@ -36,7 +37,9 @@ export function SheetTabShell({ children }: { children: React.ReactNode }) {
         setErrorMessage(result.message || "Tente novamente.");
         setStatus("error");
       } else {
+        setSavedNotice(true);
         setStatus(queuedRef.current ? "pending" : "saved");
+        window.setTimeout(() => setSavedNotice(false), 1800);
       }
     } catch {
       failed = true;
@@ -86,6 +89,6 @@ export function SheetTabShell({ children }: { children: React.ReactNode }) {
     setStatus("pending");
     void flush();
   };
-  const saveMessage = status === "pending" ? "Alterações pendentes" : status === "saving" ? "Salvando…" : status === "error" ? `Não foi possível salvar — ${errorMessage}` : "Alterações salvas";
-  return <div ref={shellRef} className="sheet-tab-shell" data-active-tab={active}><div className={`character-save-status character-save-status--${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite" hidden={status === "saved"}><span>{saveMessage}</span>{status === "error" && <button type="button" onClick={() => void flush()}>Tentar novamente</button>}</div><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
+  const saveMessage = status === "pending" ? "Alterações pendentes" : status === "saving" ? "Salvando…" : status === "error" ? `Não foi possível salvar — ${errorMessage}` : "Ficha salva";
+  return <div ref={shellRef} className="sheet-tab-shell" data-active-tab={active}><div className={`character-save-status character-save-status--${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite" hidden={status === "saved" && !savedNotice}><span>{saveMessage}</span>{status === "error" && <button type="button" onClick={() => void flush()}>Tentar novamente</button>}</div><nav className="sheet-tabs" aria-label="Seções da ficha">{tabs.map(([key, number, label]) => <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}><span>{number}</span>{label}</button>)}</nav><div className="sheet-tab-pages">{children}</div></div>;
 }

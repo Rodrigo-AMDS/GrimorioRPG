@@ -320,9 +320,9 @@
 - **Commit:** `feat(personagem): refina cards de atributos`.
 
 <a id="per-021"></a>
-## [ ] PER-021 — Substituir mensagem permanente de salvamento (TASK-018 V2)
+## [x] PER-021 — Substituir mensagem permanente de salvamento (TASK-018 V2)
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -330,8 +330,12 @@
 - **Escopo:** indicador compacto com `Alterações pendentes`, `Salvando`, `Salvo` e `Erro ao salvar`; notificações temporárias quando necessário.
 - **Não inclui:** reescrever o mecanismo de persistência ou alterar o contrato da rota de autosave.
 - **Critérios de aceite:** estado salvo não ocupa espaço permanente; pendência, gravação e erro são percebidos; retry permanece disponível; mensagens são acessíveis.
-- **Verificações previstas:** TypeScript, testes de autosave, resposta lenta, erro recuperável, teclado e 390 px.
-- **Commit:** a definir após aceite.
+- **Implementação:** o estado `Ficha salva` passou a ser uma confirmação transitória de 1,8 s; em seguida o indicador volta a ficar oculto. `Alterações pendentes`, `Salvando…` e erro continuam visíveis somente enquanto relevantes, com retry preservado. A mudança respeita movimento reduzido e não altera a rota nem a fila de autosave.
+- **Revisão lógica:** pendências continuam enfileiradas durante gravações em voo; sucesso só é mostrado após resposta positiva; erro mantém o snapshot e o botão `Tentar novamente`; novas edições substituem/reenfileiram o snapshot sem perder o valor final. Nenhum dado, autorização ou persistência foi alterado.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Conferência visual final de resposta lenta, erro, teclado e 390 px fica para o aceite do usuário.
+- **Fluxo para conferência:** altere um campo, confirme `Alterações pendentes` → `Salvando…` → `Ficha salva`, aguarde o desaparecimento da confirmação, provoque uma falha se desejar verificar `Tentar novamente` e confirme que o estado não cria uma barra permanente em 390 px.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `fix(personagem): torna feedback de salvamento transitório`.
 
 <a id="per-022"></a>
 ## [ ] PER-022 — Tornar explícita a ação principal do cabeçalho (TASK-019 V2)

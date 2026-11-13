@@ -36,6 +36,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - **Erro e recuperação:** falha de uma ação de equipamento restaura o inventário local anterior e exibe aviso de erro. Uma falha da rota mostra uma mensagem sem afirmar alteração de dados, com ações para tentar novamente ou voltar à Biblioteca.
 - **Ação em andamento/sucesso:** equipar/desequipar atualiza os slots imediatamente, fecha a inspeção, mostra o estado pendente e desabilita controles de equipamento. A confirmação de sucesso aparece quando o servidor conclui a gravação.
 - **Salvamento automático:** mudanças exibem “Alterações pendentes”, depois “Salvando…” e “Ficha salva”. Falhas exibem alerta e “Tentar novamente”; a última ficha permanece enfileirada até nova tentativa. A autorização é refeita no servidor para cada gravação.
+- **Feedback transitório:** “Ficha salva” aparece como confirmação por curto período e depois é ocultado; o estado salvo não reserva espaço permanente no cabeçalho.
 - **Sem autorização:** sem sessão redireciona para `/entrar`; campanha ou personagem inexistente resulta em not-found; permissão insuficiente é negada no servidor.
 
 ## Interações e regras
@@ -74,6 +75,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 ## Histórico
 
 | Data | Task | Mudança entregue |
+| 2026-11-12 | PER-021 | Feedback de autosave salvo tornado transitório, preservando pendência, gravação, erro e retry. |
 | 2026-11-12 | PER-020 | Cards de atributos compactados, com nomes completos, valores destacados e modificadores em destaque, mantendo a grade 3×2. |
 | 2026-11-12 | PER-019 | Retrato da Identidade ampliado no desktop, integrado ao fundo e com upload discreto, acessível e responsivo. |
 |---|---|---|
