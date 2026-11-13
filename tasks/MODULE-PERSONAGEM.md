@@ -5,8 +5,8 @@
 ## Resumo
 
 - Planejadas: 0
-- Em andamento: 2
-- Em validação: 0
+- Em andamento: 1
+- Em validação: 1
 - Concluídas: 16
 - Bloqueadas: 0
 
@@ -237,7 +237,7 @@
 <a id="per-016"></a>
 ## [ ] PER-016 — Remover edição de peso da tela do personagem
 
-- **Status:** Planejada
+- **Status:** Em validação
 - **Origem:** novo pedido para deixar a definição de peso somente no Arsenal.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** retirar o formulário de peso da inspeção de itens do personagem, mantendo o cálculo da carga e o peso definido no modelo do Arsenal.

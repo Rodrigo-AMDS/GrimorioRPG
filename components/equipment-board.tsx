@@ -133,7 +133,6 @@ export function EquipmentBoard({
   useConsumable,
   bodyImageId,
   saveEquipmentImage,
-  saveItemWeight,
   armorClass,
 }: {
   catalog: Item[];
@@ -145,7 +144,6 @@ export function EquipmentBoard({
   useConsumable: (data: FormData) => void | Promise<void>;
   bodyImageId: string | null;
   saveEquipmentImage: (data: FormData) => void | Promise<void>;
-  saveItemWeight: (data: FormData) => void | Promise<void>;
   armorClass: number | null;
 }) {
   const [displayedInventory, setDisplayedInventory] = useState(inventory);
@@ -628,14 +626,6 @@ export function EquipmentBoard({
               </small>
               <h3>{selected.name}</h3>
               <p>{selected.description || "Sem descrição do Mestre."}</p>
-              <form className="item-weight-form" action={saveItemWeight}>
-                <input type="hidden" name="instanceId" value={selected.id} />
-                <label>
-                  Peso unitário (lb)
-                  <input name="weight" type="number" min="0" max="100000" step="0.1" defaultValue={selected.weight ?? ""} placeholder="Não definido" />
-                </label>
-                <button type="submit">Salvar peso</button>
-              </form>
               {selected.kind === "WEAPON" && (
                 <div className="item-stats">
                   <b>Dano</b>
