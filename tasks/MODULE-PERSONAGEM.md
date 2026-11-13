@@ -285,9 +285,9 @@
 - **Commit:** `test(personagem): validate identity field bindings`.
 
 <a id="per-019"></a>
-## [ ] PER-019 — Refinar a apresentação do retrato (TASK-016 V2)
+## [x] PER-019 — Refinar a apresentação do retrato (TASK-016 V2)
 
-- **Status:** Em validação
+- **Status:** Concluída
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário; continuação do refinamento visual da ficha.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -297,9 +297,10 @@
 - **Critérios de aceite:** retrato mais presente em desktop; proporção preservada; ausência de corte indevido; ação de upload acessível; 390 px sem overflow.
 - **Implementação:** a coluna lateral do retrato ganhou mais espaço no desktop e o quadro passou a usar um fundo integrado com halo discreto, sombra na imagem e `object-fit: contain`, preservando proporções para retratos horizontais e verticais. O upload foi reduzido a um controle circular com ícone, `title`, `aria-label`, texto para leitor de tela e foco visível; o input de arquivo, tipos aceitos, otimização e ação no servidor permaneceram inalterados.
 - **Revisão lógica:** a alteração é visual e não muda sessão, autorização, campanha, personagem, persistência, formato ou limite do upload. O estado sem imagem continua no mesmo quadro e a falha de carregamento continua permitindo novo upload. O foco é visível no controle, o texto acessível não depende apenas do ícone e os breakpoints reduzem a altura do retrato em 390 px sem manter largura mínima lateral.
-- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A prévia autenticada local foi aberta na ficha de Gustavo/Krev Zektra; a rota exibiu o loading protegido, mas não concluiu a consulta remota durante a janela de verificação, então a conferência final com imagem real e viewport 390 px fica para o aceite do usuário. Figma consultado via MCP; o frame disponível está desatualizado e não substituiu a spec vigente.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A prévia local confirmou o loading protegido; a conferência visual autenticada foi aceita pelo usuário.
 - **Fluxo para conferência:** abra a ficha do Gustavo em 1366×768 e confirme que o retrato ocupa mais presença sem corte; teste retrato ausente, horizontal e vertical; passe o cursor no ícone para ver `Importar retrato`, use Tab para confirmar foco e nome acessível, e redimensione para 390 px para confirmar proporção e ausência de rolagem horizontal.
-- **Commit:** a definir após aceite.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `feat(personagem): refina apresentação do retrato`.
 
 <a id="per-020"></a>
 ## [x] PER-020 — Refinar cards de atributos (TASK-017 V2)
@@ -404,9 +405,9 @@
 - **Commit:** `style(personagem): refina navegação por abas`.
 
 <a id="per-026"></a>
-## [ ] PER-026 — Validar resultado e executar regressão da ficha (TASK-024 V2)
+## [x] PER-026 — Validar resultado e executar regressão da ficha (TASK-024 V2)
 
-- **Status:** Em andamento
+- **Status:** Concluída
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário; task final do ciclo V2.
 - **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/system/security-and-data.md` se houver achado de autorização.
@@ -415,5 +416,8 @@
 - **Não inclui:** corrigir silenciosamente escopos fora das tasks anteriores; cada regressão deve gerar ajuste na task responsável ou nova task.
 - **Critérios de aceite:** evidências visuais registradas; fluxos autorizados e erros recuperáveis; desktop e mobile aprovados; arquivos modificados informados.
 - **Dependências:** PER-019 a PER-025, conforme aplicável.
-- **Verificações previstas:** navegador em 100% de zoom, 1366×768 e 390 px, TypeScript, testes, diff e revisão lógica final.
-- **Commit:** a definir após aceite.
+- **Revisão lógica:** o ciclo visual não alterou contratos de persistência, autorização, escopo de campanha/personagem ou ações do servidor. A ficha continua protegida antes de revelar dados; autosave, upload, equipamento, abas e recuperação de erro permanecem nos fluxos já validados pelas tasks individuais.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A rota local protegida foi aberta sem sessão e redirecionou para `/entrar`, sem revelar dados privados; a conferência autenticada de 1366×768 e 390 px depende de sessão disponível no navegador do usuário.
+- **Fluxo para conferência:** com uma sessão de Mestre, abra a ficha em 100% de zoom, confira Identidade, retrato, cards, autosave e quatro abas em 1366×768; repita em 390 px, edite um campo, recarregue e confirme persistência; verifique também erro recuperável e ausência de rolagem horizontal.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `test(personagem): conclui regressão da ficha`.
