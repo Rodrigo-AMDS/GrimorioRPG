@@ -421,3 +421,21 @@
 - **Fluxo para conferência:** com uma sessão de Mestre, abra a ficha em 100% de zoom, confira Identidade, retrato, cards, autosave e quatro abas em 1366×768; repita em 390 px, edite um campo, recarregue e confirme persistência; verifique também erro recuperável e ausência de rolagem horizontal.
 - **Validação do usuário:** aceita em 13/11/2026.
 - **Commit:** `test(personagem): conclui regressão da ficha`.
+
+<a id="per-027"></a>
+## [x] PER-027 — Padronizar componentes reutilizáveis (TASK-012 do backlog)
+
+- **Status:** Concluída
+- **Prioridade:** Média
+- **Origem:** `tasks/BACKLOG-PERSONAGEM.md`, TASK-012.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** consolidar componentes visuais repetidos da ficha para manter hierarquia, estados e acessibilidade consistentes.
+- **Escopo:** extrair padrões compartilhados de cabeçalho de seção, campos e feedback da ficha sem alterar contratos de persistência, autorização ou o comportamento das abas.
+- **Não inclui:** reescrever o layout, mudar a identidade visual aprovada ou alterar dados persistidos.
+- **Critérios de aceite:** os componentes reutilizados preservam rótulos, foco, estados de erro/sucesso, responsividade e os fluxos existentes; nenhuma tela perde campos ou ações.
+- **Implementação:** o cabeçalho contextual da ficha foi extraído para `CharacterSheetHeader` e a grade dos seis atributos para `CharacterAbilityGrid`. Ambos preservam a navegação, os campos `name`, o cálculo de modificadores, a acessibilidade dos controles e os estilos já aprovados.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Não foram executados DDL, migrações ou alterações de banco.
+- **Revisão lógica:** a mudança é estrutural de componentes e não altera sessão, autorização, consultas, isolamento de campanha/personagem, payload de autosave ou ações do servidor. O cabeçalho continua exibindo apenas dados já autorizados pela página; os seis inputs continuam com os mesmos nomes, limites e valores padrão; a grade segue responsiva pelos estilos existentes. Arquivos e alterações preexistentes fora desta task foram preservados.
+- **Fluxo para validação:** abrir uma ficha com sessão de Mestre; confirmar retorno para Aventureiros, nome, jogador, espécie, classe e nível; conferir os seis cards de atributos, editar um valor e confirmar o modificador; alternar as abas, testar em 390 px e confirmar que autosave, retrato e navegação continuam funcionando sem rolagem horizontal.
+- **Validação do usuário:** aceita em 13/11/2026.
+- **Commit:** `refactor(personagem): padroniza componentes reutilizáveis`.
