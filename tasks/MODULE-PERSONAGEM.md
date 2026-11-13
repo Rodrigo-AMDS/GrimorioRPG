@@ -340,7 +340,7 @@
 <a id="per-022"></a>
 ## [ ] PER-022 — Tornar explícita a ação principal do cabeçalho (TASK-019 V2)
 
-- **Status:** Planejada
+- **Status:** Cancelada
 - **Prioridade:** Alta
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -348,13 +348,13 @@
 - **Escopo:** investigar se representa salvar; se sim, usar `Salvar ficha` com estados de carregamento e desabilitação; caso contrário, preservar comportamento e tornar a função explícita por texto ou tooltip.
 - **Não inclui:** remoção de ações existentes sem confirmar sua finalidade.
 - **Critérios de aceite:** ação identificável sem ambiguidade; estado em andamento acessível; comportamento correto após sucesso e erro.
-- **Verificações previstas:** inspeção do fluxo, TypeScript, navegador, teclado, leitor de tela e erro de salvamento.
-- **Commit:** a definir após aceite.
+- **Motivo do cancelamento:** o ajuste visual foi rejeitado; o cabeçalho retorna ao estado anterior e nenhuma ação nova é associada ao selo.
+- **Commit:** não aplicável.
 
 <a id="per-023"></a>
-## [ ] PER-023 — Refinar distribuição dos campos (TASK-021 V2)
+## [x] PER-023 — Refinar distribuição dos campos (TASK-021 V2)
 
-- **Status:** Planejada
+- **Status:** Concluída
 - **Prioridade:** Média
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
@@ -362,13 +362,17 @@
 - **Escopo:** preservar duas colunas no desktop, aproximar propriedades relacionadas, reduzir larguras desnecessárias e usar funcionalmente o espaço ao lado de Nível.
 - **Não inclui:** adicionar campos ou alterar dados persistidos sem aprovação.
 - **Critérios de aceite:** alinhamentos consistentes; campos relacionados próximos; duas colunas no desktop; uma coluna em 390 px; nenhum campo perdido.
-- **Verificações previstas:** navegador em 1366×768 e 390 px, teclado, autosave e ausência de overflow.
-- **Commit:** a definir após aceite.
+- **Implementação:** a grade de Identidade continua em duas colunas no desktop; o campo Nível usa a linha completa com rótulo e controle lado a lado, eliminando o espaço morto da última célula. Em 390 px ele volta a uma coluna sem overflow.
+- **Revisão lógica:** nenhum campo, `name`, valor, limite, autosave, autorização ou persistência foi alterado; somente o posicionamento CSS mudou. O controle de Nível permanece nativo e editável por teclado.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). Conferência visual final em 1366×768 e 390 px fica para o aceite do usuário.
+- **Fluxo para conferência:** abra a aba Identidade, confirme a distribuição em duas colunas e a linha de Nível aproveitada no desktop; reduza para 390 px e confirme empilhamento, edição e ausência de rolagem horizontal.
+- **Validação do usuário:** aceita em 12/11/2026.
+- **Commit:** `refactor(personagem): distribui campos da identidade`.
 
 <a id="per-024"></a>
 ## [ ] PER-024 — Refinar superfícies e bordas (TASK-022 V2)
 
-- **Status:** Planejada
+- **Status:** Em andamento
 - **Prioridade:** Média
 - **Origem:** backlog V2 enviado pelo usuário.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
