@@ -27,6 +27,8 @@ export const SKILLS: SkillRule[] = [
   { key: "survival", label: "Sobrevivência", ability: "wisdom", abilityLabel: "SAB" }
 ];
 
+SKILLS.sort((left, right) => left.label.localeCompare(right.label, "pt-BR"));
+
 export const SAVING_THROWS: Array<{ key: AbilityKey; label: string; short: string }> = [
   { key: "strength", label: "Força", short: "FOR" },
   { key: "dexterity", label: "Destreza", short: "DES" },
@@ -55,6 +57,11 @@ export function calculatedSavingThrow(score: number | undefined, proficiencyBonu
 export function passivePerception(perceptionBonus: number, passiveAdjustment = 0, advantage = false, disadvantage = false): number {
   const situational = advantage && !disadvantage ? 5 : disadvantage && !advantage ? -5 : 0;
   return 10 + perceptionBonus + passiveAdjustment + situational;
+}
+
+export function normalizeExhaustion(value: unknown): number {
+  const numeric = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : 0;
+  return Number.isFinite(numeric) ? Math.max(0, Math.min(6, Math.floor(numeric))) : 0;
 }
 
 export function applyDamage(hpCurrent: number, hpTemp: number, amount: number): { hpCurrent: number; hpTemp: number } {

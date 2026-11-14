@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abilityModifier, applyDamage, applyHealing, calculatedSavingThrow, calculatedSkillBonus, passivePerception } from "../lib/condition-rules";
+import { abilityModifier, applyDamage, applyHealing, calculatedSavingThrow, calculatedSkillBonus, normalizeExhaustion, passivePerception, SKILLS } from "../lib/condition-rules";
 
 describe("regras da aba Condição", () => {
   it("calcula modificadores e proficiência sem arredondamento incorreto", () => {
@@ -22,5 +22,18 @@ describe("regras da aba Condição", () => {
 
   it("limita cura aos pontos de vida máximos", () => {
     expect(applyHealing(7, 8, 4)).toBe(8);
+  });
+
+  it("mantém as perícias em ordem alfabética pt-BR", () => {
+    const labels = SKILLS.map(skill => skill.label);
+    expect(labels).toEqual([...labels].sort((left, right) => left.localeCompare(right, "pt-BR")));
+    expect(labels.indexOf("Prestidigitação")).toBeLessThan(labels.indexOf("Religião"));
+  });
+
+  it("normaliza exaustão persistida e respeita os níveis de 2014", () => {
+    expect(normalizeExhaustion("0")).toBe(0);
+    expect(normalizeExhaustion(3.9)).toBe(3);
+    expect(normalizeExhaustion(6)).toBe(6);
+    expect(normalizeExhaustion(9)).toBe(6);
   });
 });

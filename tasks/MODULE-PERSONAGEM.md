@@ -5,7 +5,7 @@
 ## Resumo
 
 - Planejadas: 0
-- Em andamento: 0
+- Em andamento: 4
 - Em validação: 2
 - Concluídas: 28
 - Bloqueadas: 0
@@ -477,7 +477,7 @@
 <a id="per-030"></a>
 ## [ ] PER-030 — Refinar indicador da aba selecionada
 
-- **Status:** Em validação
+- **Status:** Em andamento
 - **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** tornar o indicador ativo das quatro abas discreto, consistente e identificável por uma única linha dourada fina.
@@ -488,6 +488,79 @@
 - **Revisão lógica:** os quatro botões continuam nativos, com a mesma ordem, estado controlado e conteúdo; nenhuma ação, persistência, autorização ou carregamento de aba foi modificado.
 - **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). A conferência visual autenticada em desktop/390 px e foco por teclado ficou pendente porque o navegador controlável não tinha sessão de Mestre.
 - **Fluxo para validação:** alternar as quatro abas em desktop e 390 px, usando mouse e teclado, e conferir ausência de overflow.
+- **Commit:** a definir após aceite.
+
+<a id="per-035"></a>
+## [x] PER-035 — Finalização definitiva da aba Condição
+
+- **Status:** Concluída
+- **Prioridade:** Alta
+- **Origem:** task consolidada enviada pelo usuário em 14/11/2026.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Dependência:** PER-034; preservar a integração funcional, cálculos e persistência existentes.
+- **Objetivo:** concluir definitivamente a aba Condição como ficha digital compacta, corrigindo os últimos detalhes residuais e homologando os fluxos funcionais sem alterar sidebar, cabeçalho, Identidade ou demais abas.
+- **Escopo:** cards superiores sem espaçamento tipográfico artificial; Vitalidade e demais painéis aprovados preservados; Estado atual com controle compacto de exaustão limitado a 0–6; salvaguardas com indicadores padronizados; perícias ordenadas por `localeCompare("pt-BR")`; layout aprovado, distribuição geral e componentes existentes preservados.
+- **Regras:** D&D 5e de 2014; defaults de características não inventam escolhas de Ladino/especialização nem sobrescrevem personalizações; Kit de Disfarce só permanece se tiver origem legítima persistida.
+- **Não inclui:** mudanças nas demais áreas, zoom artificial, `overflow:hidden` para mascarar layout, componentes duplicados ou estilização nativa destoante.
+- **Critérios de aceite:** salvaguardas visíveis e funcionais; cinco cards unidos e centralizados; Vitalidade/Estado atual compactos, com ações agrupadas e quatro linhas verticais; nenhuma seção independente duplicada; perícias sem selects permanentes, em ordem alfabética e com legenda; proficiências/defesas contextuais e verticais, exibindo “Nenhuma” quando vazias; alturas independentes; sem botões brancos de largura total ou overflow horizontal; persistência e regressões verificadas.
+- **Revisão lógica obrigatória:** validar renderização, foco, menus/popovers, origem de defaults, escolhas manuais, estados de zero PV, persistência, autorização e responsividade.
+- **Diagnóstico:** a porta 3000 estava servindo uma instância antiga de produção via `next/dist/server/lib/start-server.js`, enquanto as alterações eram feitas no código-fonte; a rota atual importa `SheetDetailsEditor` e `ConditionEditor` corretamente. Também havia uma falha de normalização: `exhaustion` podia chegar como string no JSON persistido, fazendo a comparação estrita com `0` falhar. Não foram encontrados componentes Condição duplicados na rota.
+- **Implementação:** cards superiores usam composição flexível sem margem artificial entre sinal/número e unidade `m`, com `gap`, `letter-spacing` e `word-spacing` zerados na composição numérica; Exaustão é normalizada como inteiro entre 0–6, usa stepper acessível com botões desabilitados nos limites e estados “Inativa”, “Ativa” ou “Mortal”; salvaguardas usam o mesmo diâmetro visual de 18 px dos indicadores de perícia; `SKILLS` é ordenado por `localeCompare("pt-BR")`, garantindo Prestidigitação antes de Religião; Vitalidade, Proficiências, Defesas, distribuição geral, cabeçalho e sidebar não foram reconstruídos.
+- **Revisão lógica:** os cálculos, defaults derivados, persistência e autorização anteriores foram preservados. O Kit de Disfarce não é concedido automaticamente; escolhas do Ladino e especializações continuam não presumidas. O ciclo dos indicadores mantém os estados sem proficiência/proficiente/especialização; ações de Vitalidade continuam contextuais e dano sinaliza concentração; zero PV mantém morte integrada sem reservar espaço. Não houve alteração da sidebar, cabeçalho, Identidade ou demais abas. Não foram usados componentes duplicados para descansos, inspiração, concentração ou morte.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (7 arquivos, 18 testes passaram); `npm run prisma:validate` (passou, sem alteração de banco); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, apenas avisos LF/CRLF); servidor reiniciado com `npm run dev` e localhost respondeu HTTP 200. A inspeção visual autenticada da rota de Krev Zektra, os fluxos interativos completos e a persistência por recarga continuam pendentes porque não há credencial/sessão autenticada acessível ao agente no navegador.
+- **Fluxo para validação:** abrir Krev Zektra e outro personagem em 100% de zoom, sidebar expandida/recolhida, 1920×1080 e 1366×768; percorrer toda a aba; confirmar salvaguardas visíveis, cinco cards sem divisórias artificiais, `+2`/`9 m` unidos, Vitalidade com ações agrupadas, Estado atual em quatro linhas, Perícias sem selects e com legenda, tags sem botões brancos largos, Defesas verticais com “Nenhuma”, ausência de overflow, controles contextuais, cálculos, recarga e ausência estrutural de componentes antigos.
+- **Validação do usuário:** aceita pelo usuário em 14/11/2026.
+- **Commit:** `619ff68 feat(personagem): encerrar aba condição`.
+
+<a id="per-034"></a>
+## [ ] PER-034 — Finalização e refinamento da aba Condição
+
+- **Status:** Em validação
+- **Prioridade:** Alta
+- **Origem:** task consolidada enviada pelo usuário em 13/11/2026.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Dependência:** PER-033; preservar as melhorias funcionais e os dados já derivados.
+- **Objetivo:** concluir a composição final da aba Condição, removendo duplicidades estruturais e refinando cards, Vitalidade, Estado atual, salvaguardas, perícias, proficiências e defesas sem reconstruir a tela nem alterar outras abas.
+- **Escopo:** cards de 75–85 px; Vitalidade com ações e descansos integrados; Estado atual em linhas compactas; morte condicional a zero PV; salvaguardas e perícias com indicadores contextuais; proficiências/defesas em coluna direita; remoção efetiva dos cards independentes do JSX; preservação das regras derivadas e personalizações.
+- **Regras:** D&D 5e de 2014; escolhas de perícias/especialização permanecem manuais; defaults oficiais não sobrescrevem registros removidos ou personalizações; Krev Zektra é apenas cenário de validação.
+- **Não inclui:** sidebar, cabeçalho, Identidade, demais abas, identidade visual global, zoom artificial ou funcionalidades novas fora do escopo.
+- **Critérios de aceite:** cards compactos sem divisórias; `+2` e `9 m` unidos visualmente; Vitalidade sem quantidade permanente e com morte integrada; Estado atual reunindo condições, exaustão, inspiração e concentração; nenhum card independente duplicado no JSX; salvaguardas e perícias sem selects/inputs permanentes; proficiências e defesas com ações contextuais e coluna direita; cálculos e persistência preservados.
+- **Revisão lógica obrigatória:** confirmar ausência estrutural dos componentes duplicados, origem válida das proficiências, escolhas pendentes não presumidas, estados de zero PV, persistência e regressão das demais abas.
+- **Implementação:** removidos do JSX os cards independentes de Descansos, Inspiração, Concentração e testes contra a morte; ações e estados permanecem nos painéis Vitalidade/Estado atual. Proficiências e Defesas agora ficam dentro da coluna lateral da quarta região, com adição contextual; a derivação do antecedente Criminoso não concede Kit de Disfarce automaticamente. A Vitalidade mantém popover, descanso e morte condicional a zero PV.
+- **Revisão lógica:** a integração funcional anterior foi preservada; classes/antecedentes continuam fornecendo somente proficiências fixas, sem presumir escolhas de perícias/especialização. Dados persistidos e personalizações têm precedência. Não houve alteração de autorização, schema, sidebar, cabeçalho, Identidade ou demais abas. Não foram usados `display:none` para os cards duplicados removidos do JSX.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (7 arquivos, 16 testes passaram); `git diff --check` (passou). A validação visual autenticada, persistência por recarga e conferência em três resoluções ainda dependem do aceite do usuário.
+- **Fluxo para validação:** abrir Krev Zektra em 100% de zoom; testar sidebar expandida/recolhida e 1366×768, 1440×900 e 1920×1080; percorrer a aba inteira; confirmar ausência estrutural dos cards antigos; testar Vitalidade, morte em zero PV, Estado atual, salvaguardas, perícias, proficiências, defesas e recarga; conferir que Kit de Disfarce não foi criado automaticamente.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-033"></a>
+## [ ] PER-033 — Reestruturação completa e integrada da aba Condição
+
+- **Status:** Em validação
+- **Prioridade:** Alta
+- **Origem:** task consolidada enviada pelo usuário em 13/11/2026 após os refinamentos da PER-032.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md), [segurança e dados](../spec/system/security-and-data.md) se houver alteração de integração.
+- **Dependência:** PER-031 e PER-032; preservar dados e funcionalidades existentes enquanto a composição é reestruturada.
+- **Objetivo:** entregar uma única aba Condição compacta, elegante e integrada para uso durante sessões, sem criar seções independentes desnecessárias nem alterar sidebar, cabeçalho, Identidade ou demais abas.
+- **Escopo:** cinco cards superiores; Vitalidade com ações e descansos; Estado atual com condições, inspiração, concentração e exaustão; morte integrada à Vitalidade; seis salvaguardas compactas; 18 perícias em duas colunas; proficiências/idiomas e defesas na coluna direita; integração derivada de raça/classe/antecedente/nível; persistência e validação visual em desktop.
+- **Regras:** usar D&D 5e de 2014; Krev Zektra será cenário de validação, nunca fonte de valores fixos; escolhas de perícias/especializações e personalizações do Mestre permanecem explícitas; não aplicar regras sem integração validada.
+- **Não inclui:** modificar sidebar, cabeçalho, Identidade ou outras abas; remover funcionalidades existentes; alterar identidade visual global; usar zoom artificial; criar componentes paralelos ou duplicados.
+- **Critérios de aceite:**
+  - cinco cards compactos exibem CA, iniciativa, deslocamento, proficiência e percepção passiva como unidades visuais únicas;
+  - Vitalidade reúne PV, PV temporários, dados de vida, dano/cura/PV temporários e descansos com quantidade em popover/modal contextual;
+  - Estado atual mostra apenas estado vazio e ação discreta quando não há condições, reunindo inspiração, concentração e exaustão;
+  - testes contra a morte aparecem na Vitalidade somente quando aplicáveis e sem espaço vazio quando não aplicáveis;
+  - salvaguardas e perícias usam indicadores compactos, estados distintos e ajustes acessíveis sem inputs permanentes;
+  - perícias permanecem em duas colunas na ordem alfabética aprovada;
+  - proficiências, idiomas e defesas usam tags/controles compactos, com tipo e origem preservados separadamente quando aplicável;
+  - defaults derivados de características não sobrescrevem recursos consumidos, escolhas ou personalizações;
+  - persistência, autorização, sidebar, Identidade e demais abas não sofrem regressões.
+- **Revisão lógica obrigatória:** conferir origem dos dados, cálculos, escolhas manuais, dano tipado, zero PV, concentração, descansos, erros, persistência, autorização e responsividade.
+- **Implementação:** a composição foi consolidada em cards superiores, Vitalidade/Estado atual, salvaguardas e duas colunas de perícias com painel lateral. Dano, cura, PV temporários e descansos usam popover contextual; morte aparece dentro da Vitalidade somente com zero PV; condições, inspiração e concentração ficam no Estado atual; as seções duplicadas inferiores foram ocultadas da composição principal. A integração genérica de raça, classe, antecedente e nível fornece defaults sem substituir overrides.
+- **Revisão lógica:** não houve alteração da sidebar, cabeçalho, Identidade, demais abas, schema, DDL ou autorização. Defaults derivados preservam dados consumidos e escolhas persistidas; ações rápidas continuam locais até o salvamento autorizado. O layout não usa zoom artificial e os cálculos permanecem cobertos pelos testes de regras e integração.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (7 arquivos, 16 testes passaram); `npm run prisma:validate` (passou anteriormente nesta sequência); `git diff --check` (passou anteriormente nesta sequência). A validação visual autenticada e a persistência por recarga ainda dependem da conferência do usuário.
+- **Fluxo para validação:** ficha de Krev Zektra e personagens de outras classes/raças/níveis em 1366×768, 1440×900 e 1920×1080 a 100% de zoom, sidebar expandida/recolhida; conferir cinco cards, popover de Vitalidade, descansos, Estado atual, morte em zero PV, seis salvaguardas, 18 perícias, painel lateral e persistência após recarga; verificar regressão das demais abas.
+- **Validação do usuário:** pendente.
 - **Commit:** a definir após aceite.
 
 <a id="per-031"></a>
@@ -517,3 +590,31 @@
 - **Fluxo para validação:** abrir uma ficha com sessão de Mestre em 100% de zoom; conferir os cinco cards superiores, testar dano/cura/PV temporários, adicionar/remover condição, marcar concentração e receber dano, marcar inspiração, alternar os seis testes de resistência, proficiência/especialização nas 18 perícias, tags de proficiências/defesas, indicadores de morte e confirmações de descanso; salvar/recarregar e repetir em 1366×768, 1440×900, 1920×1080 e viewport estreita; confirmar que Identidade e sidebar não mudaram.
 - **Validação do usuário:** pendente.
 - **Commit:** `feat(personagem): reestrutura aba condição`.
+
+<a id="per-032"></a>
+## [ ] PER-032 — Refinar visual e funcionalmente a aba Condição
+
+- **Status:** Em validação
+- **Prioridade:** Alta
+- **Origem:** demanda de refinamento enviada pelo usuário em 13/11/2026.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md), [segurança e dados](../spec/system/security-and-data.md) se houver alteração de integração.
+- **Dependência:** PER-031; preservar a implementação funcional já entregue.
+- **Objetivo:** finalizar a aba Condição com integração real às características do personagem, composição compacta, controles contextuais e regras de D&D 5e de 2014 sem fixar dados de Krev Zektra.
+- **Escopo:** integrar raça/classe/antecedente/nível e escolhas sem sobrescrever personalizações; compactar estatísticas, vitalidade, estado atual, inspiração, concentração, morte e descansos; adicionar tipo/origem ao dano e resumo de resistência/imunidade/vulnerabilidade; transformar ajustes avançados em ações discretas; estruturar defesas; remover mensagens técnicas da interface; revisar responsividade e persistência.
+- **Validação de referência:** Krev Zektra (Draconato Negro, Ladino, Criminoso, nível 1, atributos 10/15/10/14/13/13) deve ser usado somente como cenário de teste, nunca como valor fixo no código.
+- **Não inclui:** modificar a sidebar ou a aba Identidade aprovadas; reconstruir a identidade visual; remover funcionalidades existentes; usar zoom artificial; misturar D&D 5e de 2014 com regras de 2024; aplicar automaticamente penalidades, morte instantânea, resultados naturais ou recursos sem regra e integração validadas.
+- **Critérios de aceite:**
+  - características e escolhas concedem apenas as proficiências aplicáveis, preservando escolhas e personalizações manuais;
+  - cards superiores exibem `13`, `+2`, `9 m`, `+2` e Percepção Passiva sem espaçamento artificial e com altura compacta;
+  - vitalidade tem controles alinhados, estados visuais não mecânicos e dano tipado com resumo antes da confirmação quando houver resistência, imunidade ou vulnerabilidade;
+  - estado atual mantém apenas a mensagem vazia e uma ação compacta quando não há condições; origem, duração, observações e exaustão ficam contextuais;
+  - salvaguardas, perícias, percepção passiva, proficiências, defesas, concentração, morte, inspiração e descansos usam controles compactos e persistem após recarga;
+  - dados de vida aparecem uma única vez como `disponíveis/total dado`, e descansos abrem confirmação contextual;
+  - desktop em 1366×768, 1440×900 e 1920×1080, 100% de zoom e sidebar expandida/recolhida não produzem áreas vazias ou overflow indevido.
+- **Revisão lógica obrigatória:** verificar origem dos dados, autorização, persistência, escolhas manuais, cálculos, dano tipado, estados de zero PV, concentração, descanso, erros e regressão das demais abas.
+- **Implementação:** adicionada derivação genérica de bônus de proficiência por nível, dado de vida, salvaguardas de classe, proficiências fixas de classe/antecedente, idiomas e resistência racial; defaults não substituem valores persistidos. A região superior foi compactada; condições são adicionadas por ação contextual; inspiração e concentração ficaram junto do estado atual; a mensagem técnica foi removida; estados de saúde usam cores discretas não mecânicas; checkboxes receberam aparência temática; dano durante concentração exibe alerta; a ordenação das perícias foi corrigida.
+- **Revisão lógica:** Krev Zektra produz, por derivação, proficiência +2, d8/1 dado, salvaguardas DES/INT, Enganação +3, Furtividade +4, Comum/Dracônico e resistência ácida sem qualquer nome ou valor de personagem no código. Dados existentes em `overrides` têm precedência; escolhas não derivadas continuam manuais. A página mantém sessão e `requireCampaignAccess(..., "manage")`; não houve DDL, nova query, mudança de autorização ou alteração da sidebar/Identidade. Ações de dano e cura continuam locais até o salvamento autorizado; penalidades e resultados de regras não validadas não são aplicados automaticamente.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (7 arquivos, 16 testes passaram); `npm run prisma:validate` (passou); `git diff --check` (passou). Validação visual autenticada, persistência por recarga e comparação em três resoluções ainda dependem da conferência do usuário.
+- **Fluxo para validação:** abrir Krev Zektra e ao menos um personagem de outra classe/raça/nível; testar a composição em 1366×768, 1440×900 e 1920×1080, com zoom 100%; conferir cards `13`, `+2`, `9 m`, `+2`, Percepção Passiva, vitalidade e controles alinhados; adicionar condição somente pelo botão contextual; conferir inspiração/concentração no estado atual; testar derivação de salvaguardas/perícias/idiomas/defesas; aplicar dano com e sem tipo; recarregar e confirmar persistência; repetir com sidebar expandida e recolhida.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
