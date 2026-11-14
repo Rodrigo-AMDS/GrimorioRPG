@@ -15,14 +15,15 @@ type Item = {
   effectsConfig?: unknown;
   equippedSlot?: string | null;
 };
+type BackpackGroup = { item: Item; items: Item[] };
 const utilitySlots = [
-  ["HEAD", "CAPACETE"],
-  ["CLOAK", "CAPA"],
+  ["HEAD", "CABEÇA"],
   ["NECK", "AMULETO"],
-  ["CHEST", "PEITORAL"],
-  ["HANDS", "LUVA"],
-  ["FEET", "BOTA"],
+  ["HANDS", "MÃOS"],
   ["RING_LEFT", "ANEL 1"],
+  ["CLOAK", "CAPA"],
+  ["CHEST", "ARMADURA"],
+  ["FEET", "PÉS"],
   ["RING_RIGHT", "ANEL 2"],
 ] as const;
 const slotArtwork: Record<string, string> = {
@@ -67,7 +68,7 @@ const rarityClass = (rarity: string | null) =>
   })[rarity || ""] || "common";
 const slotLabel: Record<string, string> = {
   HEAD: "cabeça",
-  CHEST: "peito",
+  CHEST: "armadura",
   HANDS: "mãos",
   FEET: "pés",
   CLOAK: "capa",
@@ -157,6 +158,7 @@ export function EquipmentBoard({
   const [kindFilter, setKindFilter] = useState("ALL");
   const [backpackSearch, setBackpackSearch] = useState("");
   const [backpackKindFilter, setBackpackKindFilter] = useState("ALL");
+  const [activeHandSet, setActiveHandSet] = useState<"PRIMARY" | "SECONDARY">("PRIMARY");
   const [zoom, setZoom] = useState(1);
   const [pending, startTransition] = useTransition();
   const [equipmentBusy, setEquipmentBusy] = useState(false);
@@ -178,7 +180,6 @@ export function EquipmentBoard({
   const backpackItems = useMemo(
     () =>
       displayedInventory
-        .filter((i) => i.quantity === undefined || i.quantity > 0)
         .filter(
           (i) => backpackKindFilter === "ALL" || i.kind === backpackKindFilter,
         )
@@ -189,6 +190,19 @@ export function EquipmentBoard({
         ),
     [displayedInventory, backpackKindFilter, backpackSearch],
   );
+  const backpackGroups = useMemo(() => {
+    const groups = new Map<string, BackpackGroup>();
+    backpackItems.forEach((item) => {
+      const canGroup = item.quantity === 0;
+      const key = canGroup
+        ? JSON.stringify([item.name, item.kind, item.rarity, item.description, item.imageId, item.effectsConfig])
+        : item.id;
+      const existing = groups.get(key);
+      if (existing) existing.items.push(item);
+      else groups.set(key, { item, items: [item] });
+    });
+    return Array.from(groups.values());
+  }, [backpackItems]);
   const call = (
     action: (d: FormData) => void | Promise<void>,
     data: FormData,
@@ -249,6 +263,11 @@ export function EquipmentBoard({
     d.set("quantity", String(addQuantity));
     call(assignFromArsenal, d, true);
   };
+  const uploadBodyImage = (file: File) => {
+    const data = new FormData();
+    data.set("image", file);
+    call(saveEquipmentImage, data);
+  };
   const unequip = (item = selected) => {
     if (item) changeEquipment(item, null);
   };
@@ -260,6 +279,15 @@ export function EquipmentBoard({
     setInspect(false);
   };
   const document = selected?.kind === "DOCUMENT";
+  const isActiveEquipment = (item: Item) => {
+    if (!item.equippedSlot) return false;
+    if (!item.equippedSlot.startsWith("PRIMARY_") && !item.equippedSlot.startsWith("SECONDARY_")) {
+      return true;
+    }
+    return item.equippedSlot.startsWith(`${activeHandSet}_`);
+  };
+  const isAlternateEquipment = (item: Item) =>
+    Boolean(item.equippedSlot && item.equippedSlot.startsWith(`${activeHandSet === "PRIMARY" ? "SECONDARY" : "PRIMARY"}_`));
   const renderSlot = (id: string, label: string, locked = false) => {
     const equipped = displayedInventory.find(
       (i) =>
@@ -291,19 +319,20 @@ export function EquipmentBoard({
         onClick={() => equip(id)}
       >
         <small>{label}</small>
-        {equipped?.imageId ? (
-          <img src={`/api/assets/${equipped.imageId}`} alt="" />
+        {equipped ? (
+          <span className="slot-filled">
+            {equipped.imageId ? (
+              <img src={`/api/assets/${equipped.imageId}`} alt="" />
+            ) : (
+              <img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" />
+            )}
+            <b>{equipped.name}</b>
+            {equipped.quantity && equipped.quantity > 1 ? <em>×{equipped.quantity}</em> : null}
+          </span>
         ) : (
           <span className="slot-empty">
-            <span className="slot-art-frame">
-              <img
-                className="slot-art"
-                src={slotArtwork[id]}
-                alt=""
-                aria-hidden="true"
-              />
-            </span>
-            <b>{equipped ? equipped.name : "Vazio"}</b>
+            <img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" />
+            <b>Vazio</b>
           </span>
         )}
       </button>
@@ -316,14 +345,29 @@ export function EquipmentBoard({
           <p className="library-rubric">CARGA DO AVENTUREIRO</p>
           <h2>Equipamento</h2>
         </div>
-        <button
-          type="button"
-          className="inventory-add"
-          disabled={pending}
-          onClick={() => setPicker(true)}
-        >
-          + ADICIONAR DO ARSENAL
-        </button>
+        <div className="inventory-actions">
+          <label className="equipment-image-action" title="Importar imagem de corpo inteiro">
+            <span aria-hidden="true">▧</span>
+            <b>Importar corpo</b>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) uploadBodyImage(file);
+                event.currentTarget.value = "";
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="inventory-add"
+            disabled={pending}
+            onClick={() => setPicker(true)}
+          >
+            + ADICIONAR DO ARSENAL
+          </button>
+        </div>
       </header>
       {feedback && (
         <div
@@ -340,63 +384,50 @@ export function EquipmentBoard({
           </button>
         </div>
       )}
+      <div className="equipment-indicators" aria-label="Resumo do equipamento">
+        <div className="equipment-indicator">
+          <span>Classe de Armadura</span>
+          <strong>{armorClass ?? "—"}</strong>
+        </div>
+        <div className={`equipment-indicator equipment-indicator--load equipment-indicator--${weightSummary.status}`}>
+          <span>Peso atual / capacidade</span>
+          <strong>{weightSummary.current.toFixed(1)} / {weightSummary.capacity.toFixed(1)} lb</strong>
+          <div className="equipment-load-bar" aria-label={weightSummary.capacity > 0 ? `${Math.round((weightSummary.current / weightSummary.capacity) * 100)}% da capacidade` : "Capacidade não calculada"}>
+            <i style={{ width: `${weightSummary.capacity > 0 ? Math.min(100, (weightSummary.current / weightSummary.capacity) * 100) : 0}%` }} />
+          </div>
+          <small>{weightSummary.capacity > 0 ? `${Math.round((weightSummary.current / weightSummary.capacity) * 100)}% utilizado` : "Capacidade indisponível"}</small>
+        </div>
+        {weightSummary.unknownItems > 0 ? <p className="equipment-unknown-weight" role="status">{weightSummary.unknownItems === 1 ? "1 item sem peso cadastrado" : `${weightSummary.unknownItems} itens sem peso cadastrado`}</p> : null}
+      </div>
       <div className="inventory-stage">
         <section className="paper-doll">
-          <div className="doll-slots doll-utility-slots">
-            {utilitySlots.map(([id, label]) => renderSlot(id, label))}
-            {renderSlot("LIGHT", "ILUMINAÇÃO", true)}
-          </div>
-          <div className="doll-hand-sets">
-            <section aria-labelledby="primary-hand-title">
-              <h3 id="primary-hand-title">Mão principal</h3>
-              <div>
-                {renderSlot("PRIMARY_MAIN", "Mão 1")}
-                {renderSlot("PRIMARY_OFF", "Mão 2")}
-              </div>
-            </section>
-            <section aria-labelledby="secondary-hand-title">
-              <h3 id="secondary-hand-title">Mão secundária</h3>
-              <div>
-                {renderSlot("SECONDARY_MAIN", "Mão 1")}
-                {renderSlot("SECONDARY_OFF", "Mão 2")}
-              </div>
-            </section>
-          </div>
-          <div className="doll-figure">
-            {bodyImageId ? (
-              <img
-                className="character-body-art"
-                src={`/api/assets/${bodyImageId}`}
-                alt="Totem do personagem"
-              />
-            ) : null}
-            <label
-              className={
-                bodyImageId ? "body-upload" : "body-upload body-upload-empty"
-              }
-            >
-              IMPORTAR CORPO INTEIRO
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  const data = new FormData();
-                  data.set("image", file);
-                  call(saveEquipmentImage, data);
-                }}
-              />
-            </label>
-            <div className="ac-shield">
-              <small>CA</small>
-              <b>{armorClass ?? "—"}</b>
+          <div className="equipment-layout">
+            <div className="utility-column utility-column-left">
+              {utilitySlots.slice(0, 4).map(([id, label]) => renderSlot(id, label))}
             </div>
-            <small>
-              {selected
-                ? "SELECIONE UM SLOT PARA EQUIPAR"
-                : "SELECIONE UM ITEM DA MOCHILA"}
-            </small>
+            <div className="doll-figure">
+              {bodyImageId ? <img className="character-body-art" src={`/api/assets/${bodyImageId}`} alt="Totem do personagem" /> : <div className="body-placeholder"><span aria-hidden="true">✦</span><small>Imagem de corpo inteiro</small></div>}
+            </div>
+            <div className="utility-column utility-column-right">
+              {utilitySlots.slice(4).map(([id, label]) => renderSlot(id, label))}
+            </div>
+          </div>
+          <div className="equipment-light-slot">{renderSlot("LIGHT", "ILUMINAÇÃO", true)}</div>
+          <div className="doll-hand-sets">
+            <section className={activeHandSet === "PRIMARY" ? "hand-set is-active" : "hand-set"} aria-labelledby="primary-hand-title">
+              <h3 id="primary-hand-title"><button type="button" onClick={() => setActiveHandSet("PRIMARY")} aria-pressed={activeHandSet === "PRIMARY"}>Conjunto 1 <span className={activeHandSet === "PRIMARY" ? "is-visible" : ""}>ATIVO</span></button></h3>
+              <div>
+                {renderSlot("PRIMARY_MAIN", "Mão principal")}
+                {renderSlot("PRIMARY_OFF", "Mão secundária")}
+              </div>
+            </section>
+            <section className={activeHandSet === "SECONDARY" ? "hand-set is-active" : "hand-set"} aria-labelledby="secondary-hand-title">
+              <h3 id="secondary-hand-title"><button type="button" onClick={() => setActiveHandSet("SECONDARY")} aria-pressed={activeHandSet === "SECONDARY"}>Conjunto 2 <span className={activeHandSet === "SECONDARY" ? "is-visible" : ""}>ATIVO</span></button></h3>
+              <div>
+                {renderSlot("SECONDARY_MAIN", "Mão principal")}
+                {renderSlot("SECONDARY_OFF", "Mão secundária")}
+              </div>
+            </section>
           </div>
         </section>
         <section
@@ -414,7 +445,7 @@ export function EquipmentBoard({
             <div>
               <b>MOCHILA</b>
               <span>
-                {backpackItems.length} de {displayedInventory.length} itens
+                {backpackGroups.length} grupos · {displayedInventory.length} registros
               </span>
             </div>
             <div className="backpack-tools">
@@ -440,14 +471,18 @@ export function EquipmentBoard({
             </div>
           </div>
           <div className="backpack-grid">
-            {backpackItems.map((item) => (
+            {backpackGroups.map((group) => {
+              const item = group.item;
+              const isGrouped = group.items.length > 1;
+              const canDrag = !isGrouped && (item.quantity === undefined || item.quantity > 0);
+              return (
               <button
-                draggable
+                draggable={canDrag}
                 type="button"
-                className={`${selected?.id === item.id ? "pack-item active" : "pack-item"} rarity-${rarityClass(item.rarity)}`}
-                onDragStart={(event) =>
-                  event.dataTransfer.setData("itemId", item.id)
-                }
+                className={`${selected?.id === item.id ? "pack-item active" : "pack-item"} ${isActiveEquipment(item) ? "is-equipped" : ""} ${isAlternateEquipment(item) ? "is-alternate" : ""} ${!item.equippedSlot && item.quantity !== 0 ? "is-available" : ""} ${item.quantity === 0 ? "is-depleted" : ""} ${isGrouped ? "is-stacked" : ""} rarity-${rarityClass(item.rarity)}`}
+                onDragStart={(event) => {
+                  if (canDrag) event.dataTransfer.setData("itemId", item.id);
+                }}
                 onClick={() => {
                   setSelectedId(item.id);
                   setZoom(1);
@@ -460,9 +495,14 @@ export function EquipmentBoard({
                 ) : (
                   <i>{icon(item.kind)}</i>
                 )}
+                {isActiveEquipment(item) ? <b className="pack-item-equipped">Equipado</b> : null}
+                {isAlternateEquipment(item) ? <b className="pack-item-equipped pack-item-alternate">Conjunto alternativo</b> : null}
+                {!item.equippedSlot && item.quantity !== 0 ? <b className="pack-item-equipped pack-item-available">Disponível</b> : null}
+                {item.quantity !== undefined ? <b className="pack-item-quantity">{item.quantity > 0 ? `×${item.quantity}` : isGrouped ? `Esgotado · ${group.items.length} registros` : "Esgotado"}</b> : null}
                 <small>{item.name}</small>
               </button>
-            ))}
+              );
+            })}
             {!displayedInventory.length && (
               <p className="pack-empty">
                 Adicione itens que já existem no Arsenal.
