@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { updateEquippedItems } from "@/lib/equipment-state";
+import { conflictingEquipmentSlots, updateEquippedItems } from "@/lib/equipment-state";
+import { canonicalEquipmentSlot, equipmentActionLabel, equipmentLocationLabel, isCompatibleEquipmentSlot, itemEquipmentSlots } from "@/lib/equipment-rules";
 import type { WeightSummary } from "@/lib/inventory-weight";
 
 type Item = {
@@ -91,6 +92,35 @@ const configOf = (item: Item) =>
   !Array.isArray(item.effectsConfig)
     ? (item.effectsConfig as Record<string, unknown>)
     : {};
+const mechanicLabel: Record<string, string> = {
+  MAIN_HAND: "Uma mão",
+  TWO_HANDS: "Duas mãos",
+  VERSATILE: "Versátil (uma ou duas mãos)",
+  OFF_HAND: "Mão secundária",
+  BACKPACK: "Mochila",
+  HEAD: "Cabeça",
+  CHEST: "Armadura",
+  HANDS: "Mãos",
+  FEET: "Pés",
+  CLOAK: "Capa",
+  NECK: "Amuleto",
+  RING_LEFT: "Anel 1",
+  RING_RIGHT: "Anel 2",
+};
+const localizedMechanic = (value: unknown) => typeof value === "string" ? mechanicLabel[value.toUpperCase()] || (value.includes("_") ? "Não especificada" : value) : "";
+const rangePart = (value: unknown) => {
+  const text = String(value).trim();
+  const feet = text.match(/^(\d+(?:[.,]\d+)?)\s*ft?\.?$/i);
+  if (!feet) return text;
+  return `${Math.round(Number(feet[1].replace(",", ".")) * 0.3)} m`;
+};
+const rangeText = (config: Record<string, unknown>) => {
+  const normal = config.rangeNormal ?? (typeof config.range === "object" && config.range ? (config.range as Record<string, unknown>).normal : config.range);
+  const maximum = config.rangeMax ?? (typeof config.range === "object" && config.range ? (config.range as Record<string, unknown>).max : null);
+  if (normal == null && maximum == null) return null;
+  if (maximum != null && normal != null) return `${rangePart(normal)} / ${rangePart(maximum)}`;
+  return normal != null ? rangePart(normal) : rangePart(maximum);
+};
 const slotIcon = (id: string) => (
   <svg className="slot-glyph" viewBox="0 0 32 32" aria-hidden="true">
     <path
@@ -132,6 +162,8 @@ export function EquipmentBoard({
   equipItem,
   unequipItem,
   useConsumable,
+  discardItem,
+  adjustItemQuantity,
   bodyImageId,
   saveEquipmentImage,
   armorClass,
@@ -142,7 +174,9 @@ export function EquipmentBoard({
   assignFromArsenal: (data: FormData) => void | Promise<void>;
   equipItem: (data: FormData) => Promise<EquipmentResult>;
   unequipItem: (data: FormData) => Promise<EquipmentResult>;
-  useConsumable: (data: FormData) => void | Promise<void>;
+  useConsumable: (data: FormData) => Promise<EquipmentResult>;
+  discardItem: (data: FormData) => Promise<EquipmentResult>;
+  adjustItemQuantity: (data: FormData) => Promise<EquipmentResult>;
   bodyImageId: string | null;
   saveEquipmentImage: (data: FormData) => void | Promise<void>;
   armorClass: number | null;
@@ -152,7 +186,11 @@ export function EquipmentBoard({
     inventory[0]?.id || null,
   );
   const [picker, setPicker] = useState(false);
-  const [addQuantity, setAddQuantity] = useState(1);
+  const [catalogQuantities, setCatalogQuantities] = useState<Record<string, number>>({});
+  const [catalogDetail, setCatalogDetail] = useState<Item | null>(null);
+  const [quantityDraft, setQuantityDraft] = useState(1);
+  const [adjustDraft, setAdjustDraft] = useState(0);
+  const [adjustOpen, setAdjustOpen] = useState(false);
   const [inspect, setInspect] = useState(false);
   const [search, setSearch] = useState("");
   const [kindFilter, setKindFilter] = useState("ALL");
@@ -163,8 +201,15 @@ export function EquipmentBoard({
   const [pending, startTransition] = useTransition();
   const [equipmentBusy, setEquipmentBusy] = useState(false);
   const equipmentBusyRef = useRef(false);
+  const addBusyRef = useRef(false);
   const [feedback, setFeedback] = useState<EquipmentFeedback | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
+  const dragPreviewRef = useRef<HTMLDivElement | null>(null);
+  const [liveWeight, setLiveWeight] = useState(weightSummary);
+  const quantityBusyRef = useRef(false);
   useEffect(() => setDisplayedInventory(inventory), [inventory]);
+  useEffect(() => setLiveWeight(weightSummary), [weightSummary]);
   const selected = displayedInventory.find((i) => i.id === selectedId) || null;
   const choices = useMemo(
     () =>
@@ -180,6 +225,7 @@ export function EquipmentBoard({
   const backpackItems = useMemo(
     () =>
       displayedInventory
+        .filter((i) => i.quantity !== 0)
         .filter(
           (i) => backpackKindFilter === "ALL" || i.kind === backpackKindFilter,
         )
@@ -195,7 +241,7 @@ export function EquipmentBoard({
     backpackItems.forEach((item) => {
       const canGroup = item.quantity === 0;
       const key = canGroup
-        ? JSON.stringify([item.name, item.kind, item.rarity, item.description, item.imageId, item.effectsConfig])
+        ? JSON.stringify([item.name, item.kind, item.rarity, item.description, item.imageId, item.effectsConfig, item.weight])
         : item.id;
       const existing = groups.get(key);
       if (existing) existing.items.push(item);
@@ -203,6 +249,9 @@ export function EquipmentBoard({
     });
     return Array.from(groups.values());
   }, [backpackItems]);
+  const depletedCount = displayedInventory.filter((item) => item.quantity === 0).length;
+  const backpackTypeCount = new Set(backpackItems.map((item) => item.name)).size;
+  const backpackUnitCount = backpackItems.reduce((total, item) => total + (item.quantity === undefined ? 1 : item.quantity), 0);
   const call = (
     action: (d: FormData) => void | Promise<void>,
     data: FormData,
@@ -214,6 +263,11 @@ export function EquipmentBoard({
     });
   const changeEquipment = (item: Item, slot: string | null) => {
     if (equipmentBusyRef.current) return;
+    if (slot) {
+      const conflicts = conflictingEquipmentSlots(slot).filter((conflict) => conflict !== item.equippedSlot);
+      const replaced = displayedInventory.filter((entry) => entry.id !== item.id && entry.equippedSlot && conflicts.includes(entry.equippedSlot));
+      if (replaced.length && !window.confirm(`Equipar ${item.name} substituirá ${replaced.map((entry) => entry.name).join(", ")}. O item anterior voltará para a mochila. Continuar?`)) return;
+    }
     equipmentBusyRef.current = true;
     setEquipmentBusy(true);
     const previous = displayedInventory;
@@ -255,13 +309,29 @@ export function EquipmentBoard({
     });
   };
   const equip = (slot: string, item = selected) => {
-    if (item) changeEquipment(item, slot);
+    if (item) changeEquipment(item, canonicalEquipmentSlot(item, slot));
   };
   const add = (templateId: string) => {
+    const quantity = catalogQuantities[templateId] ?? 1;
+    if (addBusyRef.current || !Number.isInteger(quantity) || quantity < 1) {
+      setFeedback({ status: "error", message: "Informe uma quantidade inteira positiva." });
+      return;
+    }
+    addBusyRef.current = true;
     const d = new FormData();
     d.set("templateId", templateId);
-    d.set("quantity", String(addQuantity));
-    call(assignFromArsenal, d, true);
+    d.set("quantity", String(quantity));
+    startTransition(async () => {
+      try {
+        await assignFromArsenal(d);
+        setPicker(false);
+        setFeedback({ status: "success", message: "Item adicionado ao inventário." });
+      } catch {
+        setFeedback({ status: "error", message: "Não foi possível adicionar o item." });
+      } finally {
+        addBusyRef.current = false;
+      }
+    });
   };
   const uploadBodyImage = (file: File) => {
     const data = new FormData();
@@ -275,10 +345,69 @@ export function EquipmentBoard({
     if (!selected) return;
     const d = new FormData();
     d.set("instanceId", selected.id);
-    call(useConsumable, d);
-    setInspect(false);
+    d.set("amount", String(quantityDraft));
+    runQuantityAction(useConsumable, d, selected, quantityDraft, "consumir");
   };
-  const document = selected?.kind === "DOCUMENT";
+  const discard = () => {
+    if (!selected || !window.confirm(`Descartar ${quantityDraft} unidade(s) de ${selected.name}?`)) return;
+    const d = new FormData();
+    d.set("instanceId", selected.id);
+    d.set("amount", String(quantityDraft));
+    runQuantityAction(discardItem, d, selected, quantityDraft, "descartar");
+  };
+  const adjustQuantity = () => {
+    if (!selected || quantityBusyRef.current || !Number.isInteger(adjustDraft) || adjustDraft < 0) return;
+    const d = new FormData();
+    d.set("instanceId", selected.id);
+    d.set("quantity", String(adjustDraft));
+    const previous = displayedInventory;
+    const next = adjustDraft === 0 ? previous.filter((item) => item.id !== selected.id) : previous.map((item) => item.id === selected.id ? { ...item, quantity: adjustDraft } : item);
+    setDisplayedInventory(next);
+    if (selected.weight !== null && selected.weight !== undefined) {
+      setLiveWeight((weight) => ({ ...weight, current: Math.max(0, weight.current - Number(selected.weight) * Number(selected.quantity || 0) + Number(selected.weight) * adjustDraft) }));
+    }
+    setInspect(false);
+    startTransition(async () => {
+      try {
+        const result = await adjustItemQuantity(d);
+        if (!result.ok) throw new Error("invalid");
+        setFeedback({ status: "success", message: `Quantidade atualizada: ${selected.name}.` });
+      } catch {
+        setDisplayedInventory(previous);
+        setLiveWeight(weightSummary);
+        setFeedback({ status: "error", message: `Não foi possível ajustar ${selected.name}.` });
+      }
+    });
+  };
+  function runQuantityAction(action: (data: FormData) => Promise<EquipmentResult>, data: FormData, item: Item, amount: number, verb: string) {
+    if (quantityBusyRef.current || !Number.isInteger(amount) || amount < 1 || (item.quantity !== undefined && amount > item.quantity)) {
+      setFeedback({ status: "error", message: `Quantidade inválida para ${item.name}.` });
+      return;
+    }
+    quantityBusyRef.current = true;
+    const previous = displayedInventory;
+    const nextQuantity = Math.max(0, (item.quantity || 0) - amount);
+    setDisplayedInventory(nextQuantity === 0 ? previous.filter((entry) => entry.id !== item.id) : previous.map((entry) => entry.id === item.id ? { ...entry, quantity: nextQuantity } : entry));
+    if (item.weight !== null && item.weight !== undefined) setLiveWeight((current) => ({ ...current, current: Math.max(0, current.current - item.weight! * amount) }));
+    setInspect(false);
+    startTransition(async () => {
+      try {
+        const result = await action(data);
+        if (!result.ok) throw new Error("invalid");
+        const pastTense = verb === "consumir" ? "Consumido" : "Descartado";
+        setFeedback({ status: "success", message: `${pastTense}: ${item.name}.` });
+      } catch {
+        setDisplayedInventory(previous);
+        setLiveWeight(weightSummary);
+        setFeedback({ status: "error", message: `Não foi possível ${verb} ${item.name}.` });
+      } finally {
+        quantityBusyRef.current = false;
+      }
+    });
+  }
+  const inspectedItem = catalogDetail || selected;
+  const isCatalogInspection = Boolean(catalogDetail);
+  const isDocument = inspectedItem?.kind === "DOCUMENT";
   const isActiveEquipment = (item: Item) => {
     if (!item.equippedSlot) return false;
     if (!item.equippedSlot.startsWith("PRIMARY_") && !item.equippedSlot.startsWith("SECONDARY_")) {
@@ -288,6 +417,47 @@ export function EquipmentBoard({
   };
   const isAlternateEquipment = (item: Item) =>
     Boolean(item.equippedSlot && item.equippedSlot.startsWith(`${activeHandSet === "PRIMARY" ? "SECONDARY" : "PRIMARY"}_`));
+  const inspectItem = (item: Item) => {
+    setSelectedId(item.id);
+    setZoom(1);
+    setQuantityDraft(Math.min(1, item.quantity || 1));
+    setAdjustDraft(item.quantity || 0);
+    setAdjustOpen(false);
+    setInspect(true);
+  };
+  const draggedItem = draggingId ? displayedInventory.find((item) => item.id === draggingId) || null : null;
+  const dropAllowed = (slot: string) => Boolean(draggedItem && isCompatibleEquipmentSlot(draggedItem, slot));
+  const isTwoHandedDrag = Boolean(draggedItem && configOf(draggedItem).grip === "TWO_HANDS");
+  const dropTone = (slot: string) => {
+    if (!draggedItem || !isCompatibleEquipmentSlot(draggedItem, slot)) return "invalid";
+    if (!isTwoHandedDrag) return "valid";
+    const setPrefix = slot.startsWith("SECONDARY_") ? "SECONDARY_" : "PRIMARY_";
+    const occupied = displayedInventory.some((item) => item.id !== draggedItem.id && item.equippedSlot?.startsWith(setPrefix));
+    return occupied ? "replace" : "valid";
+  };
+  const prepareDragPreview = (item: Item) => {
+    const preview = dragPreviewRef.current;
+    if (!preview) return;
+    preview.replaceChildren();
+    if (item.imageId) {
+      const image = document.createElement("img");
+      image.src = `/api/assets/${item.imageId}`;
+      image.alt = "";
+      preview.appendChild(image);
+    } else {
+      const art = document.createElement("span");
+      art.textContent = icon(item.kind);
+      preview.appendChild(art);
+    }
+    const name = document.createElement("b");
+    name.textContent = item.name;
+    preview.appendChild(name);
+    if (item.quantity !== undefined && item.quantity > 1) {
+      const quantity = document.createElement("small");
+      quantity.textContent = `×${item.quantity}`;
+      preview.appendChild(quantity);
+    }
+  };
   const renderSlot = (id: string, label: string, locked = false) => {
     const equipped = displayedInventory.find(
       (i) =>
@@ -297,41 +467,65 @@ export function EquipmentBoard({
         ((id === "SECONDARY_MAIN" || id === "SECONDARY_OFF") &&
           i.equippedSlot === "SECONDARY_TWO_HANDS"),
     );
+    const reservedByTwoHands = Boolean(equipped?.equippedSlot?.endsWith("TWO_HANDS")) && id.endsWith("_OFF");
     return (
       <button
         type="button"
         key={id}
-        className={`doll-slot ${equipped ? "filled" : ""} ${locked ? "doll-slot-locked" : ""}`}
-        disabled={locked || !selected || pending || equipmentBusy}
+        className={`doll-slot ${equipped ? "filled" : ""} ${reservedByTwoHands ? "two-hand-reserved" : ""} ${locked ? "doll-slot-locked" : ""} ${draggingId ? `drop-${dropTone(id)}` : ""} ${dragOverSlot === id ? `drop-over-${dropTone(id)}` : ""}`}
+        draggable={Boolean(equipped) && !locked}
+        disabled={locked || (!selected && !draggingId) || pending || equipmentBusy}
         title={
           locked
             ? "Slot reservado para iluminação; persistência será adicionada ao modelo de equipamento."
             : undefined
         }
-        onDragOver={(event) => event.preventDefault()}
+        onDragOver={(event) => {
+          if (draggingId && dropAllowed(id)) event.preventDefault();
+          setDragOverSlot(id);
+        }}
+        onDragStart={(event) => {
+          if (!equipped) return;
+          event.dataTransfer.setData("itemId", equipped.id);
+          prepareDragPreview(equipped);
+          if (dragPreviewRef.current) event.dataTransfer.setDragImage(dragPreviewRef.current, 30, 30);
+          setDraggingId(equipped.id);
+        }}
+        onDragLeave={() => setDragOverSlot(null)}
         onDrop={(event) => {
           event.preventDefault();
+          setDragOverSlot(null);
           const item = displayedInventory.find(
             (entry) => entry.id === event.dataTransfer.getData("itemId"),
           );
-          equip(id, item);
+          if (item && isCompatibleEquipmentSlot(item, id)) equip(id, item);
+          else if (item) setFeedback({ status: "error", message: `${item.name} não é compatível com ${label.toLocaleLowerCase("pt-BR")}.` });
         }}
-        onClick={() => equip(id)}
+        onClick={() => {
+          if (equipped) inspectItem(equipped);
+          else if (selected && isCompatibleEquipmentSlot(selected, id)) equip(id);
+          else if (selected) setFeedback({ status: "error", message: `${selected.name} não é compatível com ${label.toLocaleLowerCase("pt-BR")}.` });
+        }}
       >
         <small>{label}</small>
         {equipped ? (
-          <span className="slot-filled">
-            {equipped.imageId ? (
-              <img src={`/api/assets/${equipped.imageId}`} alt="" />
-            ) : (
-              <img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" />
-            )}
-            <b>{equipped.name}</b>
+          <span className={`slot-filled ${reservedByTwoHands ? "slot-reserved" : ""}`}>
+            <span className={`slot-art-area ${reservedByTwoHands ? "slot-lock-area" : ""}`}>
+              {reservedByTwoHands ? (
+                <span className="slot-lock-icon" aria-hidden="true">🔒</span>
+              ) : equipped.imageId ? (
+                <img src={`/api/assets/${equipped.imageId}`} alt="" />
+              ) : (
+                <img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" />
+              )}
+            </span>
+            <b>{reservedByTwoHands ? "Reservada" : equipped.name}</b>
+            {reservedByTwoHands ? <em>Arma de duas mãos</em> : null}
             {equipped.quantity && equipped.quantity > 1 ? <em>×{equipped.quantity}</em> : null}
           </span>
         ) : (
           <span className="slot-empty">
-            <img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" />
+            <span className="slot-art-area"><img className="slot-art" src={slotArtwork[id]} alt="" aria-hidden="true" /></span>
             <b>Vazio</b>
           </span>
         )}
@@ -389,15 +583,15 @@ export function EquipmentBoard({
           <span>Classe de Armadura</span>
           <strong>{armorClass ?? "—"}</strong>
         </div>
-        <div className={`equipment-indicator equipment-indicator--load equipment-indicator--${weightSummary.status}`}>
+        <div className={`equipment-indicator equipment-indicator--load equipment-indicator--${liveWeight.status}`}>
           <span>Peso atual / capacidade</span>
-          <strong>{weightSummary.current.toFixed(1)} / {weightSummary.capacity.toFixed(1)} lb</strong>
-          <div className="equipment-load-bar" aria-label={weightSummary.capacity > 0 ? `${Math.round((weightSummary.current / weightSummary.capacity) * 100)}% da capacidade` : "Capacidade não calculada"}>
-            <i style={{ width: `${weightSummary.capacity > 0 ? Math.min(100, (weightSummary.current / weightSummary.capacity) * 100) : 0}%` }} />
+          <strong>{liveWeight.current.toFixed(1)} / {liveWeight.capacity.toFixed(1)} lb</strong>
+          <div className="equipment-load-bar" aria-label={liveWeight.capacity > 0 ? `${Math.round((liveWeight.current / liveWeight.capacity) * 100)}% da capacidade` : "Capacidade não calculada"}>
+            <i style={{ width: `${liveWeight.capacity > 0 ? Math.min(100, (liveWeight.current / liveWeight.capacity) * 100) : 0}%` }} />
           </div>
-          <small>{weightSummary.capacity > 0 ? `${Math.round((weightSummary.current / weightSummary.capacity) * 100)}% utilizado` : "Capacidade indisponível"}</small>
+          <small>{liveWeight.capacity > 0 ? `${Math.round((liveWeight.current / liveWeight.capacity) * 100)}% utilizado` : "Capacidade indisponível"}</small>
         </div>
-        {weightSummary.unknownItems > 0 ? <p className="equipment-unknown-weight" role="status">{weightSummary.unknownItems === 1 ? "1 item sem peso cadastrado" : `${weightSummary.unknownItems} itens sem peso cadastrado`}</p> : null}
+        {liveWeight.unknownItems > 0 ? <p className="equipment-unknown-weight" role="status">{liveWeight.unknownItems === 1 ? "1 item sem peso cadastrado" : `${liveWeight.unknownItems} itens sem peso cadastrado`}</p> : null}
       </div>
       <div className="inventory-stage">
         <section className="paper-doll">
@@ -445,7 +639,7 @@ export function EquipmentBoard({
             <div>
               <b>MOCHILA</b>
               <span>
-                {backpackGroups.length} grupos · {displayedInventory.length} registros
+                {backpackTypeCount} {backpackTypeCount === 1 ? "tipo" : "tipos de itens"} · {backpackUnitCount} {backpackUnitCount === 1 ? "unidade" : "unidades"}
               </span>
             </div>
             <div className="backpack-tools">
@@ -475,18 +669,23 @@ export function EquipmentBoard({
               const item = group.item;
               const isGrouped = group.items.length > 1;
               const canDrag = !isGrouped && (item.quantity === undefined || item.quantity > 0);
+              const alternateSet = item.equippedSlot?.startsWith("PRIMARY_") ? "1" : "2";
               return (
               <button
                 draggable={canDrag}
                 type="button"
                 className={`${selected?.id === item.id ? "pack-item active" : "pack-item"} ${isActiveEquipment(item) ? "is-equipped" : ""} ${isAlternateEquipment(item) ? "is-alternate" : ""} ${!item.equippedSlot && item.quantity !== 0 ? "is-available" : ""} ${item.quantity === 0 ? "is-depleted" : ""} ${isGrouped ? "is-stacked" : ""} rarity-${rarityClass(item.rarity)}`}
                 onDragStart={(event) => {
-                  if (canDrag) event.dataTransfer.setData("itemId", item.id);
+                  if (canDrag) {
+                    event.dataTransfer.setData("itemId", item.id);
+                    prepareDragPreview(item);
+                    if (dragPreviewRef.current) event.dataTransfer.setDragImage(dragPreviewRef.current, 30, 30);
+                    setDraggingId(item.id);
+                  }
                 }}
+                onDragEnd={() => { setDraggingId(null); setDragOverSlot(null); }}
                 onClick={() => {
-                  setSelectedId(item.id);
-                  setZoom(1);
-                  setInspect(true);
+                  inspectItem(item);
                 }}
                 key={item.id}
               >
@@ -496,7 +695,7 @@ export function EquipmentBoard({
                   <i>{icon(item.kind)}</i>
                 )}
                 {isActiveEquipment(item) ? <b className="pack-item-equipped">Equipado</b> : null}
-                {isAlternateEquipment(item) ? <b className="pack-item-equipped pack-item-alternate">Conjunto alternativo</b> : null}
+                {isAlternateEquipment(item) ? <b className="pack-item-equipped pack-item-alternate">Conjunto {alternateSet}</b> : null}
                 {!item.equippedSlot && item.quantity !== 0 ? <b className="pack-item-equipped pack-item-available">Disponível</b> : null}
                 {item.quantity !== undefined ? <b className="pack-item-quantity">{item.quantity > 0 ? `×${item.quantity}` : isGrouped ? `Esgotado · ${group.items.length} registros` : "Esgotado"}</b> : null}
                 <small>{item.name}</small>
@@ -510,7 +709,7 @@ export function EquipmentBoard({
             )}
             {displayedInventory.length > 0 && !backpackItems.length && (
               <p className="pack-empty">
-                Nenhum item corresponde à busca ou ao filtro.
+                {depletedCount > 0 && !backpackSearch && backpackKindFilter === "ALL" ? "Nenhum item disponível. Registros esgotados permanecem fora da mochila." : "Nenhum item corresponde à busca ou ao filtro."}
               </p>
             )}
           </div>
@@ -537,6 +736,7 @@ export function EquipmentBoard({
           )}
         </aside>
       </div>
+      <div ref={dragPreviewRef} className="equipment-drag-preview" aria-hidden="true" />
       {picker && (
         <div className="arsenal-picker">
           <div className="arsenal-picker-panel">
@@ -556,20 +756,6 @@ export function EquipmentBoard({
                 placeholder="Pesquisar item..."
                 autoFocus
               />
-              <label className="picker-quantity">
-                Quantidade
-                <input
-                  type="number"
-                  min="1"
-                  max="999"
-                  value={addQuantity}
-                  onChange={(e) =>
-                    setAddQuantity(
-                      Math.max(1, Math.min(999, Number(e.target.value) || 1)),
-                    )
-                  }
-                />
-              </label>
               <select
                 value={kindFilter}
                 onChange={(e) => setKindFilter(e.target.value)}
@@ -586,13 +772,7 @@ export function EquipmentBoard({
             {choices.length ? (
               <div className="arsenal-picker-list">
                 {choices.map((item) => (
-                  <button
-                    type="button"
-                    className={`arsenal-picker-card rarity-${rarityClass(item.rarity)}`}
-                    key={item.id}
-                    disabled={pending}
-                    onClick={() => add(item.id)}
-                  >
+                  <article className={`arsenal-picker-card rarity-${rarityClass(item.rarity)}`} key={item.id}>
                     {item.imageId ? (
                       <img src={`/api/assets/${item.imageId}`} alt="" />
                     ) : (
@@ -604,10 +784,11 @@ export function EquipmentBoard({
                         {item.rarity || "COMUM"}
                       </small>
                       <b>{item.name}</b>
-                      <p>{item.description || "Sem descrição."}</p>
+                      <p>{item.kind === "WEAPON" ? `${String(configOf(item).damage || "Dano não definido")} · ${String(configOf(item).damageType || "tipo não definido")}` : item.kind === "ARMOR" ? `${String(configOf(item).armorClass || "CA não definida")} · ${localizedMechanic(configOf(item).slot) || "uso não definido"}` : item.description || "Sem descrição."}</p>
                     </div>
-                    <i>Adicionar</i>
-                  </button>
+                    <label className="picker-card-quantity">Qtd.<input type="number" min="1" max="999" step="1" inputMode="numeric" value={catalogQuantities[item.id] ?? 1} onChange={(event) => setCatalogQuantities((current) => ({ ...current, [item.id]: Math.max(1, Math.min(999, Number(event.target.value) || 1)) }))} /></label>
+                    <div className="picker-card-actions"><button type="button" className="picker-card-detail catalog-icon-button" title={`Ver detalhes de ${item.name}`} aria-label={`Ver detalhes de ${item.name}`} onClick={() => { setCatalogDetail(item); setInspect(true); }}><span aria-hidden="true">⌕</span></button><button type="button" className="picker-card-add catalog-icon-button" title={`Adicionar ${item.name}`} aria-label={`Adicionar ${item.name}`} disabled={pending} onClick={() => add(item.id)}><span aria-hidden="true">+</span></button></div>
+                  </article>
                 ))}
               </div>
             ) : (
@@ -616,9 +797,9 @@ export function EquipmentBoard({
           </div>
         </div>
       )}
-      {inspect && selected && (
+      {inspect && inspectedItem && (
         <div
-          className={`item-inspection ${document ? "document-reader" : ""}`}
+          className={`item-inspection ${isDocument ? "document-reader" : ""}`}
           role="dialog"
           aria-modal="true"
         >
@@ -626,22 +807,23 @@ export function EquipmentBoard({
             <button
               type="button"
               className="inspection-close"
-              onClick={() => setInspect(false)}
+              autoFocus
+              onClick={() => { setInspect(false); setCatalogDetail(null); }}
               aria-label="Fechar"
             >
               ×
             </button>
             <div className="inspection-art">
-              {selected.imageId ? (
+              {inspectedItem.imageId ? (
                 <img
-                  style={document ? { transform: `scale(${zoom})` } : undefined}
-                  src={`/api/assets/${selected.imageId}`}
-                  alt={selected.name}
+                  style={isDocument ? { transform: `scale(${zoom})` } : undefined}
+                  src={`/api/assets/${inspectedItem.imageId}`}
+                  alt={inspectedItem.name}
                 />
               ) : (
-                <span>{icon(selected.kind)}</span>
+                <span>{icon(inspectedItem.kind)}</span>
               )}
-              {document && selected.imageId && (
+              {isDocument && inspectedItem.imageId && (
                 <div className="zoom-controls">
                   <button
                     type="button"
@@ -661,117 +843,79 @@ export function EquipmentBoard({
             </div>
             <div className="inspection-copy">
               <small>
-                {labels[selected.kind] || selected.kind} ·{" "}
-                {selected.rarity || "COMUM"}
+                {labels[inspectedItem.kind] || inspectedItem.kind} ·{" "}
+                {inspectedItem.rarity || "COMUM"}
               </small>
-              <h3>{selected.name}</h3>
-              <p>{selected.description || "Sem descrição do Mestre."}</p>
-              {selected.kind === "WEAPON" && (
+              <h3>{inspectedItem.name}</h3>
+              <p>{inspectedItem.description || "Sem descrição do Mestre."}</p>
+              {!isCatalogInspection && <div className="item-stats">
+                <b>Localização</b><span>{equipmentLocationLabel(inspectedItem.equippedSlot)}</span>
+                <b>Estado</b><span>{inspectedItem.equippedSlot ? "Equipado" : "Na mochila"}</span>
+                {inspectedItem.quantity !== undefined ? <><b>Quantidade</b><span>{inspectedItem.quantity}</span></> : null}
+                {inspectedItem.weight !== null && inspectedItem.weight !== undefined ? <><b>Peso unitário</b><span>{inspectedItem.weight} lb</span>{inspectedItem.quantity && inspectedItem.quantity > 1 ? <><b>Peso total</b><span>{(inspectedItem.weight * inspectedItem.quantity).toFixed(2)} lb</span></> : null}</> : null}
+                {rangeText(configOf(inspectedItem)) ? <><b>Alcance normal / máximo</b><span>{rangeText(configOf(inspectedItem))}</span></> : null}
+                {typeof configOf(inspectedItem).requirements === "string" ? <><b>Requisitos</b><span>{String(configOf(inspectedItem).requirements)}</span></> : null}
+              </div>}
+              {isCatalogInspection && typeof configOf(inspectedItem).weight === "number" ? <div className="item-stats"><b>Peso unitário</b><span>{String(configOf(inspectedItem).weight)} lb</span>{rangeText(configOf(inspectedItem)) ? <><b>Alcance</b><span>{rangeText(configOf(inspectedItem))}</span></> : null}</div> : null}
+              {inspectedItem.kind === "WEAPON" && (
                 <div className="item-stats">
                   <b>Dano</b>
                   <span>
-                    {String(configOf(selected).damage || "Não definido")}{" "}
-                    {configOf(selected).damageType
-                      ? `· ${String(configOf(selected).damageType)}`
+                    {String(configOf(inspectedItem).damage || "Não definido")}{" "}
+                    {configOf(inspectedItem).damageType
+                      ? `· ${String(configOf(inspectedItem).damageType)}`
                       : ""}
                   </span>
-                  {Boolean(configOf(selected).properties) && (
+                  {Boolean(configOf(inspectedItem).properties) && (
                     <>
                       <b>Propriedades</b>
-                      <span>{String(configOf(selected).properties)}</span>
+                      <span>{String(configOf(inspectedItem).properties)}</span>
                     </>
                   )}
+                  {Boolean(configOf(inspectedItem).grip || configOf(inspectedItem).slot) && <><b>Empunhadura</b><span>{localizedMechanic(configOf(inspectedItem).grip || configOf(inspectedItem).slot)}</span></>}
                 </div>
               )}
-              {selected.kind === "CONSUMABLE" && (
+              {inspectedItem.kind === "CONSUMABLE" && (
                 <div className="item-stats">
                   <b>Efeito</b>
                   <span>
                     {String(
-                      configOf(selected).useEffect || "Efeito não definido",
+                      configOf(inspectedItem).useEffect || "Efeito não definido",
                     )}
                   </span>
                   <b>Cargas</b>
-                  <span>{String(configOf(selected).charges || 1)}</span>
+                  <span>{String(configOf(inspectedItem).charges || 1)}</span>
                 </div>
               )}
-              <div className="inspection-actions">
-                {selected.kind === "WEAPON" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => equip("PRIMARY_MAIN", selected)}
-                    >
-                      Principal · mão 1
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => equip("SECONDARY_MAIN", selected)}
-                    >
-                      Secundário · mão 1
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => equip("PRIMARY_TWO_HANDS", selected)}
-                    >
-                      Principal · duas mãos
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => equip("SECONDARY_TWO_HANDS", selected)}
-                    >
-                      Secundário · duas mãos
-                    </button>
-                  </>
+              <div className={`inspection-actions ${inspectedItem.kind === "CONSUMABLE" ? "inspection-actions--consumable" : ""}`}>
+                {isCatalogInspection ? <button type="button" className="inspection-done catalog-return" onClick={() => { setInspect(false); setCatalogDetail(null); }}>Voltar ao catálogo</button> : null}
+                {!isCatalogInspection && inspectedItem.kind === "WEAPON" && (
+                  itemEquipmentSlots(inspectedItem).map((slot) => <button type="button" key={slot} onClick={() => equip(slot, inspectedItem)}>{equipmentActionLabel(slot)}</button>)
                 )}
-                {typeof configOf(selected).slot === "string" &&
-                  configOf(selected).slot === "OFF_HAND" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => equip("PRIMARY_OFF", selected)}
-                      >
-                        Principal · mão 2
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => equip("SECONDARY_OFF", selected)}
-                      >
-                        Secundário · mão 2
-                      </button>
-                    </>
-                  )}
-                {selected.kind !== "WEAPON" &&
-                  selected.kind !== "CONSUMABLE" &&
-                  configOf(selected).slot !== "OFF_HAND" &&
-                  typeof configOf(selected).slot === "string" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        equip(String(configOf(selected).slot), selected)
-                      }
-                    >
-                      Equipar no{" "}
-                      {slotLabel[String(configOf(selected).slot)] || "slot"}
-                    </button>
-                  )}
-                {selected.equippedSlot && (
-                  <button type="button" onClick={() => unequip(selected)}>
+                {!isCatalogInspection && inspectedItem.kind !== "WEAPON" && itemEquipmentSlots(inspectedItem).map((slot) => <button type="button" key={slot} onClick={() => equip(slot, inspectedItem)}>{equipmentActionLabel(slot)}</button>)}
+                {!isCatalogInspection && inspectedItem.equippedSlot && (
+                  <button type="button" onClick={() => unequip(inspectedItem)}>
                     Desequipar
                   </button>
                 )}
-                {selected.kind === "CONSUMABLE" && (
-                  <button type="button" onClick={use} disabled={pending}>
-                    Usar 1
-                  </button>
+                {!isCatalogInspection && inspectedItem.kind === "CONSUMABLE" && (
+                  <>
+                    <label className="consumable-quantity-label" htmlFor="consumable-quantity">Quantidade</label>
+                    <div className="consumable-action-row">
+                      <div className="quantity-stepper" aria-label="Quantidade a consumir ou descartar"><button type="button" onClick={() => setQuantityDraft((value) => Math.max(1, value - 1))} aria-label="Diminuir quantidade">−</button><input id="consumable-quantity" type="number" min="1" max={inspectedItem.quantity || 1} step="1" value={quantityDraft} onChange={(event) => setQuantityDraft(Math.max(1, Math.min(inspectedItem.quantity || 1, Number(event.target.value) || 1)))} /><button type="button" onClick={() => setQuantityDraft((value) => Math.min(inspectedItem.quantity || 1, value + 1))} aria-label="Aumentar quantidade">+</button></div>
+                      <button type="button" onClick={use} disabled={pending || quantityBusyRef.current}>Consumir</button>
+                      <button type="button" onClick={discard} disabled={pending || quantityBusyRef.current}>Descartar</button>
+                    </div>
+                    <div className="consumable-secondary-row">
+                      <div className="adjust-stock-area">
+                        <button type="button" className="adjust-stock-toggle" onClick={() => setAdjustOpen((open) => !open)} aria-expanded={adjustOpen}>Ajustar estoque</button>
+                        {adjustOpen && <div className="adjust-stock-row"><label className="inspection-quantity">Nova quantidade total<input type="number" min="0" max="999999" step="1" value={adjustDraft} onChange={(event) => setAdjustDraft(Math.max(0, Math.min(999999, Number(event.target.value) || 0)))} /></label><button type="button" onClick={adjustQuantity} disabled={pending || quantityBusyRef.current}>Salvar</button></div>}
+                      </div>
+                      <button type="button" className="inspection-done" onClick={() => setInspect(false)}>Fechar</button>
+                    </div>
+                  </>
                 )}
-                <button
-                  type="button"
-                  className="inspection-done"
-                  onClick={() => setInspect(false)}
-                >
-                  Fechar
-                </button>
+                {!isCatalogInspection && inspectedItem.kind !== "CONSUMABLE" && <button type="button" className="inspection-done" onClick={() => setInspect(false)}>Fechar</button>}
               </div>
             </div>
           </article>

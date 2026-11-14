@@ -5,10 +5,157 @@
 ## Resumo
 
 - Planejadas: 0
-- Em andamento: 4
-- Em validação: 3
-- Concluídas: 28
+- Em andamento: 3
+- Em validação: 9
+- Concluídas: 29
 - Bloqueadas: 0
+
+<a id="per-045"></a>
+## [x] PER-045 — Correção definitiva do layout dos slots de equipamento
+
+- **Status:** Concluída
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** eliminar sobreposição e transbordamento de títulos, nomes e textos auxiliares nos slots, sem alterar regras ou interações de equipamento.
+- **Escopo:** investigação do DOM e estilos computados; fluxo interno de slots corporais, iluminação e mãos; estado reservado de arma de duas mãos; validação visual dos cinco cenários solicitados.
+- **Não inclui:** modais, catálogo, drag-and-drop, regras de equipamento, dados cadastrados, outros módulos, Habilidades, commit ou push.
+- **Critérios de aceite:** cada slot mantém título, arte/ícone, nome/estado e auxiliar dentro das bordas; slots de um conjunto têm dimensões consistentes; o estado reservado não repete a imagem da arma nem ultrapassa a borda.
+- **Implementação:** a causa era a combinação de alturas fixas (`66–70px`), padding em `border-box`, grid interno com altura mínima incompatível e `overflow: visible`; o conteúdo reservado exigia uma quarta linha visual além do espaço disponível. Os slots agora usam fluxo grid interno explícito, `min-width: 0`, `overflow: hidden`, áreas de arte com dimensões controladas e alturas próprias para slots corporais/iluminação e conjuntos de mãos. A mão secundária reservada exibe ícone de bloqueio, `Reservada` e `Arma de duas mãos`.
+- **Revisão lógica:** somente a marcação visual do slot e CSS foram alterados. Não houve alteração nos handlers de clique, drag-and-drop, compatibilidade, canonicalização, persistência, peso ou dados. A inspeção computada confirmou que todos os descendentes dos 13 slots terminam dentro do retângulo do botão; os quatro slots de mãos do mesmo conjunto compartilham `94px` no desktop, e os estados vazio, iluminação e reservado permanecem no fluxo sem overflow.
+- **Verificações:** navegador local com Krev Zektra: conferidos visualmente slot corporal vazio, iluminação vazia, mão principal equipada, mão secundária vazia e mão secundária reservada; screenshot dos slots e conjuntos capturado. A inspeção computada confirmou `overflow: hidden` nos slots e todos os descendentes terminando dentro do retângulo do respectivo botão. `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, somente avisos LF/CRLF). `npm run lint` permanece bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. O servidor local foi reiniciado e `http://localhost:3000` respondeu HTTP 200.
+- **Validação do usuário:** aprovada pelo usuário em 14/11/2026.
+- **Commit:** será registrado nesta etapa após o aceite.
+
+<a id="per-044"></a>
+## [ ] PER-044 — Finalização da aba Equipamento
+
+- **Status:** Em validação
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** corrigir a estrutura interna dos slots e reutilizar o modal de inspeção nos detalhes do catálogo, preservando os ajustes visuais aprovados.
+- **Escopo:** três regiões internas dos slots; detalhe de catálogo em modal somente leitura; retorno ao catálogo preservando contexto; investigação do dano da Rapieira; homologação dos fluxos de inventário e equipamento.
+- **Não inclui:** novos recursos, reconstrução da aba, alteração de regras de compatibilidade, outros módulos, Habilidades, alteração de dados, commit ou push.
+- **Critérios de aceite:** slots sem sobreposição; catálogo sem painel de detalhes abaixo da lista; modal de catálogo sem localização/ações operacionais; conjuntos e peso persistentes após recarga.
+- **Implementação:** os slots corporais e de conjuntos passaram a compartilhar três regiões internas estáveis — título, área de arte/ícone e nome ou `Vazio` — com altura, espaçamento e alinhamento uniformes. O catálogo deixou de renderizar um painel de detalhes abaixo da lista: a lupa reutiliza o modal de inspeção existente em modo somente leitura, sem localização, estado ou ações operacionais, e `Voltar ao catálogo` fecha apenas a inspeção, preservando pesquisa, filtro, quantidades e lista.
+- **Revisão lógica:** a mudança de inspeção é somente de apresentação e estado local; não cria instâncias, não altera quantidades, peso, equipamento ou compatibilidade. Fechar pelo `X` e retornar pelo botão limpam o item consultado sem fechar indevidamente o catálogo. A estrutura dos slots não altera os destinos nem a canonicalização de drag-and-drop. Consulta somente leitura ao banco confirmou que `Rapieira.effectsConfig.damage` contém literalmente `"1d8 + 2"`, enquanto o Arco Curto contém `"1d6"`; portanto o `+2` é um bônus intrínseco/manual cadastrado no modelo do Arsenal, não um modificador de Krev Zektra. Nenhum dado foi sobrescrito.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, somente avisos LF/CRLF). `npm run lint` continua bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. No navegador local, a ficha de Krev Zektra foi recarregada e confirmou CA 13, Arco Curto no Conjunto 1 ocupando as duas mãos, Rapieira no Conjunto 2, 14 Flechas e carga 4,7/150 lb. O catálogo foi aberto, a lupa exibiu o modal somente leitura com imagem, propriedades, dano e botão `Voltar ao catálogo`, sem localização/estado/ações; o retorno preservou a listagem e os controles. Screenshots foram capturados dos estados equipados e do modal.
+- **Validação do usuário:** pendente; conferir visualmente os slots ocupados/vazios e o fluxo lupa → modal somente leitura → `Voltar ao catálogo`.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-043"></a>
+## [ ] PER-043 — Correções pontuais de CSS e encerramento da aba Equipamento
+
+- **Status:** Em validação
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** corrigir exclusivamente a centralização dos ícones do catálogo, o alinhamento do modal de consumíveis e a estrutura interna dos slots.
+- **Escopo:** seletores específicos de botões de ícone; label separado da linha de quantidade; alinhamento vertical de controles; área de arte comum em slots ocupados/vazios; investigação somente leitura do dano da Rapieira.
+- **Não inclui:** reconstrução da ficha, alteração de drag-and-drop, novos recursos, Habilidades, outros módulos, alteração de dados, commit ou push.
+- **Critérios de aceite:** ícones centralizados visualmente; controles de consumo em uma única linha; slots ocupados e vazios com a mesma estrutura vertical; Arco Curto e Rapieira persistem nos conjuntos corretos após recarga.
+- **Implementação:** a regra global que forçava `display: grid`, colunas e alinhamento à esquerda foi neutralizada por seletores específicos dos botões de catálogo; os ícones agora usam uma área `inline-flex` de 40×40 px com símbolo único centralizado e nomes acessíveis. O label `Quantidade` foi separado da linha de consumo, que contém apenas stepper, espaçamento flexível, Consumir e Descartar; ajuste de estoque e Fechar permanecem na linha secundária. Slots ocupados e vazios passaram a compartilhar uma área de arte de 38 px antes do nome/estado.
+- **Revisão lógica:** não houve alteração de drag-and-drop, conjuntos, compatibilidade, actions ou dados. O overlay e os ajustes são apenas visuais. Consulta somente leitura confirmou `Rapieira.effectsConfig.damage = "1d8 + 2"` e `Arco Curto.effectsConfig.damage = "1d6"`; o `+2` é parte do dano base personalizado cadastrado no modelo, não modificador derivado de Krev Zektra. Nenhuma atualização no Arsenal foi feita.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, apenas avisos LF/CRLF). `npm run lint` permanece bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` para ESLint 9. No navegador, screenshots confirmaram ícones únicos centralizados, modal alinhado, slots com Arco Curto/Rapieira e reserva da mão secundária; após recarregar, o estado persistiu.
+- **Validação do usuário:** pendente; conferir os screenshots/estado final e, se desejado, repetir a substituição com confirmação nativa interativa.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-041"></a>
+## [ ] PER-041 — Refinamento final de UX e consistência do Equipamento
+
+- **Status:** Em validação
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** corrigir o feedback visual de armas de duas mãos, padronizar o arraste e concluir o refinamento visual do modal de consumíveis, mochila e catálogo.
+- **Escopo:** destaque por conjunto durante drag-and-drop; DragOverlay compacto único; ações horizontais de consumíveis; ajuste de estoque progressivo; barra horizontal da mochila; catálogo vertical compacto; conversão visual de alcance para metros; documentação da origem do dano cadastrado da Rapieira.
+- **Não inclui:** aba Habilidades, reconstrução da ficha, combate, alteração de schema/DDL, outros módulos, commit ou push.
+- **Critérios de aceite:** conjuntos de duas mãos são destacados como unidade; drag visual consistente para mochila e slots; controles de consumível alinhados; mochila e catálogo compactos; alcance exibido em português; dados mecânicos preservados.
+- **Implementação:** o feedback de drag de arma de duas mãos passou a ser calculado por conjunto: verde quando livre, âmbar quando exige substituição e atenuado quando incompatível; qualquer área válida canonicaliza para o slot de duas mãos do conjunto. Mochila e slots equipados usam um DragOverlay compacto comum com imagem, nome e quantidade. O modal de consumíveis mantém uma única linha de consumo com controles de 38 px e revela `Ajustar estoque` somente sob demanda, com campo de nova quantidade e `Salvar`. A barra da mochila mantém título/contagem, busca e filtro na mesma linha em desktop. O catálogo foi convertido em lista vertical horizontal com imagem de 52 px, dados, quantidade e ações por ícone com tooltip. Alcances em pés são exibidos em metros (`24 m / 96 m`), sem alterar o cadastro mecânico.
+- **Revisão lógica:** a canonicalização e a validação do servidor continuam compartilhadas; conflito de substituição não é contornado pelo destaque visual. O DragOverlay não cria instância nem altera peso. O ajuste manual usa estado distinto do consumo e preserva validações/persistência existentes. As mudanças CSS são limitadas às classes da aba Equipamento e preservam o breakpoint responsivo; nenhuma ação do catálogo ou do modal foi removida. O `1d8 + 2` da Rapieira permanece leitura direta do `effectsConfig.damage` cadastrado, sem cálculo automático de modificador do personagem.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, apenas avisos LF/CRLF). `npm run lint` permanece bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` para ESLint 9. No navegador local, screenshots confirmaram o modal de Flecha alinhado, ajuste progressivo, catálogo horizontal e alcance `24 m / 96 m`; estado original de 14 Flechas e 4,7 lb foi preservado. A API de navegador disponível não expõe `dragTo`/drag-and-drop HTML5 automatizável; o gesto de arraste fica para conferência manual.
+- **Validação do usuário:** pendente; conferir destaque verde/âmbar por conjunto durante o arraste, DragOverlay de mochila e slots, barra horizontal da mochila, ações do catálogo e alinhamento final do modal de consumíveis.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-042"></a>
+## [ ] PER-042 — Polimento e homologação final da aba Equipamento
+
+- **Status:** Em validação
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** aplicar somente o polimento final de arraste, modal de consumíveis e catálogo, preservando a estrutura aprovada.
+- **Escopo:** DragOverlay de 180 px; alinhamento de controles; ações secundárias de estoque; centralização dos ícones do catálogo; investigação do dano cadastrado; homologação funcional com Krev Zektra.
+- **Não inclui:** Habilidades, novos componentes estruturais, outros módulos, alteração de dados personalizados, commit ou push.
+- **Implementação:** o DragOverlay foi reduzido para 180 px e mantém conteúdo centralizado; o modal separa linha principal de consumo e linha secundária de estoque/fechamento; os ícones do catálogo têm tamanho, alinhamento, tooltip e nomes acessíveis uniformes; o feedback de duas mãos continua aplicado ao conjunto inteiro. A consulta somente leitura confirmou que `Rapieira.effectsConfig.damage = "1d8 + 2"` e `Arco Curto.effectsConfig.damage = "1d6"`; ambos são danos base cadastrados nos modelos, sem cálculo automático de atributo do personagem. O valor personalizado da Rapieira foi preservado.
+- **Revisão lógica:** nenhuma alteração foi feita no schema, nas actions de autorização, na regra de peso, na canonicalização ou na persistência. As operações inválidas continuam protegidas pelo servidor; o overlay é apenas visual. A homologação confirmou Arco Curto no Conjunto 1, mão secundária reservada, Rapieira no Conjunto 2, 16 unidades na mochila e carga 4,7/150 lb. A confirmação nativa de substituição bloqueou a automação antes de confirmar/cancelar o diálogo, sem evidência segura do resultado.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, somente avisos LF/CRLF). `npm run lint` continua bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` para ESLint 9. Screenshots do navegador confirmaram equipamento efetivamente aplicado, reserva da mão secundária, modal alinhado e catálogo horizontal.
+- **Validação do usuário:** pendente; conferir confirmação/cancelamento da substituição em navegador interativo e recarregamento final.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-040"></a>
+## [ ] PER-040 — Correções finais de interação da aba Equipamento
+
+- **Status:** Em validação
+- **Origem:** task solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** corrigir o mapeamento entre áreas visuais de drop e slots persistidos, concluir a integridade de munições e compactar os controles sem redesenhar a ficha.
+- **Escopo:** destinos visuais de armas de duas mãos e canonicalização; rapieira em mão secundária; confirmação de substituição; peso fracionário de flechas; modal de consumíveis; ausência centralizada de `null`/`undefined`; contagem compreensível da mochila; catálogo horizontal e detalhes com retorno.
+- **Não inclui:** sistema completo de combate, aba Habilidades, schema/DDL, redesenho da estrutura principal, commit ou push.
+- **Critérios de aceite:** Arco Curto arrasta para a área de qualquer conjunto vazio/ocupado e persiste como duas mãos; mão secundária fica reservada; 14 flechas pesam 0,7 lb e o total esperado é 4,7 lb; consumo, descarte, reposição e recarga preservam quantidades; nenhum `null`/`undefined` aparece; catálogo e mochila permanecem compactos.
+- **Implementação:** os destinos visuais de mão agora aceitam armas de duas mãos e a ação canonicaliza o alvo para `PRIMARY_TWO_HANDS`/`SECONDARY_TWO_HANDS`; a validação persistida continua rejeitando incompatibilidades e a substituição pede confirmação. O modal de consumíveis separa quantidade a consumir/descartar da nova quantidade total, atualiza carga de forma otimista e permite restaurar uma pilha esgotada. O catálogo mantém cards horizontais compactos, quantidade por item e detalhes com retorno; a mochila oculta esgotados e exibe tipos/unidades reais. Pesos e textos de feedback foram corrigidos, incluindo Flecha 0,05 lb e estado sem enum/null.
+- **Revisão lógica:** a regra de drop é compartilhada entre destaque, ação do modal e action do servidor; uma arma de duas mãos continua uma única instância e reserva visualmente a mão secundária. Consumo, descarte e ajuste validam inteiros e saldo no servidor; a atualização otimista tem rollback e a reposição reaproveita a instância esgotada. A carga é recalculada por peso unitário × quantidade, sem duplicação. O ajuste explícito de total não é confundido com o valor consumido/descartado. Não houve DDL, alteração de autorização, combate ou aba Habilidades.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6 após encerrar o servidor local que mantinha lock em `.next`); `git diff --check` (passou, apenas avisos LF/CRLF). `npm run lint` permanece bloqueado porque não há `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. No navegador, foram confirmados CA 13, carga 4,7/150 lb, Arco Curto 2 lb e Flecha 0,05 lb; modal sem alcance nulo; cenário de consumo/reposição até 14 unidades; catálogo com detalhes e retorno; e restauração do estado original. O arraste por coordenadas do navegador interno não produziu evento HTML5 conclusivo, portanto esse gesto permanece limitação da validação automatizada manual.
+- **Fluxo para validação:** arrastar arco para ambos os conjuntos, mover rapieira, confirmar substituição, executar 14→13→10→0→5 flechas, verificar peso 4,7 lb, abrir detalhes do catálogo e recarregar.
+- **Validação do usuário:** pendente; conferir especialmente arraste do Arco Curto para ambos os conjuntos, confirmação de substituição, fluxo 14→13→10→0→5, ajuste explícito de quantidade, detalhes do catálogo e persistência após recarga.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-039"></a>
+## [ ] PER-039 — Integridade do inventário, empunhadura e interações
+
+- **Status:** Em validação
+- **Origem:** tarefa solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** garantir que quantidades, consumo, descarte, reposição e empunhadura sejam consistentes no backend e na interface, sem redesenhar a aba Equipamento.
+- **Escopo:** consumíveis/munições empilháveis; consumo e descarte parcial/total; ajuste de quantidade; reposição sem duplicar instâncias; confirmação de substituição; reserva visual de duas mãos; alcance estruturado; detalhes do Arsenal com retorno ao catálogo; localização/estado/peso/dano sem enums ou `undefined`.
+- **Não inclui:** sistema completo de combate, aba Habilidades, mudança de schema/DDL, redesenho da estrutura principal, commit ou push.
+- **Critérios de aceite:** cenário de 14→13→10→0→5 flechas; zero desaparece da mochila; peso atualiza; operações inválidas não persistem; duas mãos arrasta para ambos os conjuntos e reserva a mão secundária; detalhes retornam ao catálogo preservando contexto; Rapieira usa peso 2 lb sem sobrescrever customização.
+- **Implementação:** consumíveis e munições agora são repostos na mesma instância empilhável, consumo/descarte aceitam quantidade, operações acima do saldo são rejeitadas e zero remove a instância da mochila. O peso é atualizado de forma otimista ao consumir/descartar. Descarte exige confirmação e permanece separado de consumo; ajuste de quantidade é uma ação independente e não aplica efeitos mecânicos. A substituição de equipamento pede confirmação, a arma de duas mãos arrasta para os slots de duas mãos e a mão secundária passa a exibir `Reservada por arma de duas mãos`. O catálogo mantém pesquisa/filtro, quantidade por registro, detalhes com retorno e contexto; a mochila não exibe registros esgotados. O Arco Curto recebeu alcance estruturado 80/320 ft; a Rapieira recebeu peso 2 lb somente porque estava sem peso, sem substituir valor personalizado existente.
+- **Revisão lógica:** as actions de consumo, descarte, ajuste e adição revalidam sessão, campanha, personagem, instância/modelo e quantidade no servidor. Consumo e descarte excluem a instância apenas quando o saldo chega a zero; adição de consumível soma à pilha existente, inclusive reaproveitando registro esgotado, sem criar duplicata visível. A validação de equipar continua compartilhada com drag-and-drop/modal; conflitos pedem confirmação antes da alteração otimista. A localização usa o `equippedSlot` persistido; dano da Rapieira continua sendo exibido como dado cadastrado (`1d8 + 2`), sem afirmar cálculo de personagem. Não foi implementado combate, proficiência com penalidades ou efeitos automáticos.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou). `npm run lint` continua bloqueado porque o repositório não possui `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. Consulta de dados confirmou Arco Curto 2 lb/80–320 ft, Rapieira 2 lb, CA manual 13 e capacidade 150 lb. A validação manual do cenário 14→13→10→0→5 ainda precisa ser feita no navegador.
+- **Fluxo para validação:** executar o cenário de flechas, consumir/descartar quantidades, ajustar quantidade, arrastar Arco Curto e Rapieira, substituir equipamentos, abrir/fechar Detalhes do Arsenal e recarregar.
+- **Validação do usuário:** pendente.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-038"></a>
+## [ ] PER-038 — Refinar Arsenal e consistência dos equipamentos
+
+- **Status:** Em validação
+- **Origem:** tarefa de refinamento solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** corrigir dados de peso, preservar CA manual legítima e tornar os modais de equipamento e Arsenal consistentes, compactos e escaláveis.
+- **Escopo:** investigação e correção segura do peso do Arco Curto e dos registros sem peso; auditoria da CA de Krev Zektra; nomenclatura em português no modal; catálogo de adição com quantidade individual; mochila com esgotados ocultos por padrão e filtro explícito; regressão das interações da PER-037.
+- **Não inclui:** redesenho do quadro, mudança de posicionamento/organização dos slots, aba Habilidades, schema/DDL, módulos não relacionados, commit ou push.
+- **Critérios de aceite:** peso unitário e carga total coerentes; CA preserva o ajuste manual 13 e permanece igual à Condição; nenhum enum interno aparece no modal; catálogo mantém contexto e suporta listas longas; itens esgotados ficam ocultos por padrão sem perder registros; interações anteriores continuam funcionando.
+- **Implementação:** o registro persistido do Arco Curto foi corrigido de 30 lb para 2 lb, preservando os demais campos e adicionando `grip: TWO_HANDS`; a carga continua calculando peso unitário × quantidade uma única vez. A CA de Krev Zektra permanece o ajuste manual `overrides.armorClass = 13`, consistente com a Condição; Destreza 15 (+2) não é usada para sobrescrever esse ajuste, e não havia armadura, escudo ou efeito equipado. O modal traduz empunhaduras/slots, mostra alcance e pesos quando cadastrados, e evita enums internos. O modal de adição virou catálogo rolável com quantidade e ação por registro, detalhes sem perder contexto e cards compactos. A mochila oculta esgotados por padrão, oferece filtro explícito, mantém registros históricos e inclui peso nas chaves de agrupamento para não misturar variantes.
+- **Revisão lógica:** a correção de dados foi limitada ao template identificado por ID e protegida por verificação de nome/peso anterior; não houve DDL, migração ou alteração de instâncias. O cálculo atual confirmado é 2 lb para o Arco Curto, capacidade 150 lb e um único item positivo sem peso: Rapieira; as Flechas sem peso estão com quantidade zero. A origem da CA é única e compartilhada: `overrides.armorClass`, lida pela aba Condição e pela faixa de Equipamento. A compatibilidade, substituição, duas mãos e alternância continuam usando as regras compartilhadas da PER-037; nenhuma ação inválida altera o estado persistido.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6 após o ajuste final); `git diff --check` (passou). `npm run lint` continua bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. Consulta somente leitura pós-correção confirmou CA 13, Destreza 15/+2, carga atual 2 lb/150 lb e Rapieira como único peso positivo ausente.
+- **Fluxo para validação:** conferir Arco Curto, Rapieira e Flechas; modal de arma e catálogo com várias categorias; mochila com esgotados ocultos/visíveis; CA em Equipamento e Condição; arraste, substituição, alternância e recarga.
+- **Validação do usuário:** pendente.
+- **Commit:** não criar nesta etapa, conforme solicitação.
+
+<a id="per-037"></a>
+## [ ] PER-037 — Refinar interações de equipamento
+
+- **Status:** Em validação
+- **Origem:** tarefa de refinamento funcional e visual solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** permitir inspeção consistente de itens equipados, validar destinos de arraste e ações do modal por propriedades estruturadas, com regras únicas para cliente e servidor.
+- **Escopo:** modal a partir de todos os slots ocupados; drag-and-drop com destaque de compatibilidade; ocupação visual de duas mãos; armas de uma mão/duas mãos/versáteis; localização, estado e metadados reais no modal; `grip` estruturado no Arsenal; feedback e proteção contra cliques repetidos ao adicionar.
+- **Não inclui:** aba Habilidades, alterações de schema/DDL, commit ou push.
+- **Critérios de aceite:** clique em item equipado abre o mesmo modal da mochila; destinos inválidos não persistem; duas mãos não libera a mão secundária; ações do modal exibem somente opções válidas; substituição preserva o item anterior; recarga mantém o estado; modal de Arsenal valida quantidade positiva e informa o resultado.
+- **Implementação:** regras de compatibilidade foram centralizadas em `lib/equipment-rules.ts` e reutilizadas no drag-and-drop, nas ações do modal e na action protegida do servidor. Slots ocupados abrem a mesma inspeção da mochila; a inspeção exibe localização, estado, quantidade, peso e campos estruturados disponíveis. O Arsenal persiste `grip` para armas, incluindo `TWO_HANDS` e `VERSATILE`; duas mãos continua sendo uma instância representada nas duas mãos do conjunto. O arraste destaca destinos válidos, reduz destinos inválidos e limpa o estado ao finalizar; adição ao inventário tem quantidade inteira positiva no cliente, feedback e trava contra clique repetido.
+- **Revisão lógica:** a action continua exigindo sessão, acesso `manage`, campanha, personagem e instância pertencente ao personagem antes de persistir. A validação compartilhada rejeita slots incompatíveis antes da transação; a transação limpa apenas conflitos do mesmo conjunto e preserva o item substituído na mochila. A atualização otimista usa os mesmos conflitos, com rollback em erro. Consumíveis sem `slot`/finalidade explícita não recebem destino de equipamento. O item de duas mãos não é duplicado nem pesado duas vezes; ao renderizar, a mesma instância ocupa visualmente mão principal e secundária. Nenhuma alteração de schema, DDL, upload público ou aba Habilidades foi feita.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (8 arquivos, 21 testes passaram, incluindo `tests/equipment-rules.test.ts`); `npm run prisma:validate` (passou); `npm run build` (passou com Next.js 16.4.6); `git diff --check` (passou, somente avisos LF/CRLF). `npm run lint` continua bloqueado porque o repositório não possui `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. A busca no código/seed não encontrou cadastro de `Arco Curto` para correção direta; por isso não foi inventada exceção por nome nem alterado dado persistido sem identificação segura.
+- **Fluxo para validação:** conferir itens equipados nos oito slots e dois conjuntos; arrastar arma, armadura, escudo e consumível para destinos válidos/inválidos; testar uma mão, duas mãos e versátil; adicionar quantidade inválida e clicar repetidamente; recarregar e conferir peso/CA.
+- **Validação do usuário:** pendente.
+- **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-036"></a>
 ## [ ] PER-036 — Refinar a aba Equipamento
