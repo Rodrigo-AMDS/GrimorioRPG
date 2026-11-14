@@ -6,9 +6,73 @@
 
 - Planejadas: 0
 - Em andamento: 3
-- Em validação: 9
+- Em validação: 12
 - Concluídas: 29
 - Bloqueadas: 0
+
+<a id="per-049"></a>
+## [x] PER-049 — Correções de homologação de Habilidades & Magia
+
+- **Status:** Concluída
+- **Origem:** Etapa 2.1 solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** corrigir densidade, controles e coerência dos formulários da Etapa 2 sem redesenhar a listagem aprovada.
+- **Escopo:** isolamento de margens/gaps; checkboxes; seletores; tempo de conjuração; componentes V/S/M; escolas; recurso; comprovação funcional e visual.
+- **Não inclui:** DDL/migração, motor de conjuração, consumo automático de espaços, descanso automatizado ou novos módulos.
+- **Verificações:** `npm test -- --run` passou (24 testes), `npx tsc --noEmit` e `npm run prisma:validate` passaram. A abertura da ficha e a listagem foram conferidas no navegador; nenhuma DDL ou migração foi executada.
+- **Revisão lógica:** margens globais de `label` foram isoladas do grid do formulário; o conteúdo central do modal rola sem sobrepor cabeçalho/rodapé. Componentes V/S/M, material, custo opcional, consumo e gatilho de reação persistem no JSON `rules`, preservando a string legado `components` para entradas antigas. Recurso mantém nome/origem/uso/recuperação/descrição no fluxo estrutural e a validação de usos segue no servidor.
+- **Validação do usuário:** aprovada pelo usuário em 14/11/2026.
+- **Commit:** pendente neste item.
+
+<a id="per-048"></a>
+## [ ] PER-048 — Cadastro, edição e integridade de Habilidades & Magia
+
+- **Status:** Em validação
+- **Origem:** Etapa 2 solicitada pelo usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** finalizar o fluxo autorizado de adicionar da biblioteca, criar, editar e remover registros pessoais, preservando a separação entre definições globais e estado individual da ficha.
+- **Escopo:** validações de backend e frontend por tipo; edição de registros pessoais; vínculo/desvínculo de entradas da biblioteca; formulários contextuais; correção de checkbox/densidade; limites e integridade de usos; homologação de persistência e isolamento.
+- **Não inclui:** migração/DDL, motor de conjuração, consumo automático de espaços, regras completas de aquisição/progressão ou alteração de módulos fora de Personagem/Habilidades.
+- **Critérios de aceite:** registros pessoais podem ser criados/editados/removidos; entradas globais são vinculadas/desvinculadas sem alterar a definição; truques persistem em nível 0 sem ritual/preparação; magias validam nível/usos; ações de outra campanha/personagem são negadas no servidor.
+- **Verificações:** `npm test -- --run` passou (9 arquivos, 24 testes, incluindo validação de truque e limites de usos); `npx tsc --noEmit`, `npm run prisma:validate`, `npm run build` e `git diff --check` passaram. `npm run lint` continua bloqueado pela ausência de `eslint.config.js/.mjs/.cjs` exigido por ESLint 9. A inspeção visual local confirmou formulário de Truque sem nível/ritual/preparo, checkbox de usos com 18 px, preparo de magia como estado individual, modal de edição e estado vazio da Biblioteca; não foram criados, vinculados nem removidos dados de homologação. Não foram executados DDL, `prisma db push`, reset, DROP ou TRUNCATE.
+- **Revisão lógica:** POST cria definição pessoal e vínculo na mesma transação após conferir sessão, permissão de gerenciamento, campanha e personagem. PATCH estrutural filtra campanha, personagem e `ownerCharacterId`, portanto não edita definição global nem registro de outra ficha; PATCH de preparo/usos é filtrado pelo vínculo, campanha e personagem. DELETE de pessoal só alcança a definição do próprio personagem e o cascade remove seu vínculo; o desvínculo da Biblioteca usa a rota de assignment e preserva a definição global. A Biblioteca consulta apenas `ownerCharacterId: null`; o estado de preparo é mantido em `CharacterFeatureAssignment`. Falhas restauram o preparo otimista e mostram mensagem; formulários conservam valores após erro. Truques são normalizados para nível 0 sem ritual/preparo; magias exigem nível 1–9; usos atuais não superam o máximo. Recursos não recebem ativação. Não há transmissão de segredo ou acesso a conteúdo de outra campanha.
+- **Limitações:** não há entrada global de Biblioteca na campanha de homologação atual, por isso o vínculo real foi coberto pela rota e pela inspeção do estado vazio, sem criar dados de teste. Consumo/restauração operacional de usos, limite mecânico de magias preparadas e motor de conjuração permanecem fora do escopo.
+- **Validação do usuário:** pronta para conferência; na ficha do Mago de Homologação, abra Habilidades, confira os checkboxes de preparo e o resumo de espaços. Em `Adicionar`, selecione Truque e confirme que não há nível, ritual ou preparação; selecione Magia e valide nível 1–9, ritual e preparação; selecione Recurso e confirme ausência de ativação. Edite um registro pessoal pelo detalhe e teste a confirmação de remoção. Quando houver entradas globais na Biblioteca, vincule e desvincule uma para confirmar que a definição global permanece intacta.
+- **Commit:** não criar antes do aceite do usuário.
+
+<a id="per-047"></a>
+## [ ] PER-047 — Redesign da aba Habilidades & Magia
+
+- **Status:** Em validação
+- **Origem:** solicitação do usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** substituir a composição fixa em quadrantes por uma consulta compacta, contextual e escalável para habilidades, truques, magias e recursos, preservando dados e operações atuais.
+- **Escopo:** Etapa 1.1: corrigir espaçamento global, distribuir o resumo em estatísticas/slots, liberar a largura real das linhas, exibir indicadores mecânicos existentes, compactar filtros e cadastro, e manter seções, detalhes, persistência e acessibilidade da entrega anterior.
+- **Não inclui:** nova arquitetura de conjuração, DDL/migração, recuperação automática de recursos, regras novas de D&D 2024, artes externas ou alterações nos módulos de Arsenal/Equipamento.
+- **Critérios de aceite:** Krev não mostra grandes áreas vazias; o mago tem repertório agrupado por nível e com efeitos visíveis; preparação e usos continuam persistindo; detalhes são acessíveis sem expandir toda a listagem; filtros irrelevantes ficam ocultos; nenhum dado ou autorização existente é alterado.
+- **Implementação:** o refinamento final dividiu o resumo em estatísticas e espaços, manteve círculos de tamanho fixo, removeu o `max-width` efetivo que limitava as descrições, adicionou indicadores discretos de concentração/ritual, retirou repetição de reação/ação bônus, compactou gaps do toolbar/formulário e adicionou `Possui usos limitados` para habilidades. O escalonamento agora diferencia nível do personagem e espaço superior. O tempo de conjuração de Encontrar Familiar permanece corrigido para 1 hora.
+- **Verificações:** `npx tsc --noEmit`, `npm test -- --run` (8 arquivos, 21 testes), `npm run prisma:validate`, `npm run build` e `git diff --check` passaram. `npm run lint` permanece bloqueado porque o repositório não possui `eslint.config.js/.mjs/.cjs` compatível com ESLint 9. A inspeção no navegador confirmou resumo horizontal, espaços reais `3/4` e `1/2`, descrições usando a largura disponível, flags de concentração/ritual, seções recolhíveis, detalhe sem duplicação e formulário contextual de habilidade sem usos até ativar o controle. Krev confirmou somente Habilidades, sem resumo/painéis vazios e sem X de exclusão direto. Não foram executados DDL, `prisma db push`, reset, DROP ou TRUNCATE.
+- **Revisão lógica:** leituras continuam escopadas por `campaignId`, `characterId` e `ownerCharacterId`; `CharacterResource` é lido pelo personagem da rota e apenas slots persistidos são exibidos. As rotas existentes de criação, preparação/usos e remoção não foram ampliadas para outro personagem. O checkbox de usos só altera o payload da criação; registros existentes com usos continuam compatíveis. Filtros seguem derivados dos registros presentes, grupos vazios não renderizam e Escape fecha modais sem alterar dados. Nenhuma informação de outra campanha ou segredo é enviado ao cliente.
+- **Limitações:** edição estrutural de registros existentes ainda não existe no contrato atual e não foi criado botão fictício; recuperação/consumo automático, limite persistente de magias preparadas e regras completas de conjuração continuam fora do escopo. A validação automatizada disponível não permitiu alternar viewport do navegador para exatamente 1366×768, 1440×900 e 1920×1080; foi validado o layout estreito disponível e a regra CSS desktop por inspeção.
+- **Validação do usuário:** pronta para conferência; abrir Krev Zektra e Mago de Homologação, selecionar Habilidades, conferir resumo dividido, círculos `3/4` e `1/2`, descrições largas, flags discretas, seções recolhíveis, ausência de X direto, filtros, detalhes e `Encontrar Familiar` em `1 hora`. Abrir `Adicionar`, selecionar Habilidade e conferir que usos só aparecem após `Possui usos limitados`; testar Truque, Magia e Recurso e confirmar o rodapé durante a rolagem.
+- **Commit:** não criar antes do aceite do usuário.
+
+<a id="per-046"></a>
+## [ ] PER-046 — Preparação de dados para auditoria de Habilidades & Magia
+
+- **Status:** Em validação
+- **Origem:** solicitação do usuário em 14/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** disponibilizar dados representativos de habilidades, truques, magias e recursos para avaliar a aba atual, sem alterar layout, arquitetura ou regras.
+- **Escopo:** Krev Zektra com cinco habilidades de D&D 5e 2014; personagem temporário “Mago de Homologação”, nível 3, com truques, magias de 1º/2º nível, seis magias preparadas e espaços de magia quando suportados; operações idempotentes e sem exclusão de dados existentes.
+- **Não inclui:** redesign, novos componentes, mudança de schema/DDL, alteração de regras, exclusão de dados existentes ou commit antes do aceite.
+- **Critérios de aceite:** os dois personagens exibem os registros solicitados na aba Habilidades & magia; o mago é identificável como temporário; não há duplicação ao repetir a preparação; limitações de representação ficam registradas.
+- **Implementação:** a página da campanha agora expande todas as fichas de cada jogador em cartões independentes; antes, usava apenas `member.user.characters[0]`, ocultando fichas adicionais do mesmo jogador. O contador e os rótulos continuam no mesmo layout, mas passam a refletir os cartões de personagem efetivamente exibidos.
+- **Verificações:** consulta inicial confirmou Krev Zektra como único personagem existente, sem habilidades, atribuições ou recursos. Após a preparação, Krev possui 5 habilidades e Arma de Sopro com 1/1 uso; Mago de Homologação possui 3 truques, 10 magias (8 de 1º nível e 2 de 2º nível), 6 preparadas, INT 16, CON 14 e bônus de proficiência +2; recursos `SPELL_SLOT_1` 3/4 e `SPELL_SLOT_2` 1/2. A preparação foi repetida e as contagens permaneceram 5 e 13, sem duplicação. O diagnóstico confirmou que ambos pertencem ao mesmo jogador e que a lista antiga renderizava somente o primeiro. `npx tsc --noEmit` passou; `git diff --check` passou, apenas com avisos de conversão LF/CRLF já existentes; não foram executados comandos de DDL, `prisma db push`, reset, DROP ou TRUNCATE.
+- **Revisão lógica:** os registros foram gravados como entradas pessoais vinculadas à campanha e ao personagem, com atribuição única por personagem/entrada; a repetição usa atualização/upsert e preserva a cardinalidade. Krev recebeu somente as cinco habilidades solicitadas, sem inventar escolhas de Especialização. O mago foi marcado no nome, antecedente e override como temporário/não oficial; seus atributos e bônus foram registrados sem alterar regras globais. Os seis preparados misturam níveis 1 e 2. A tabela de recursos foi preenchida sem alterar o schema, mas não é consultada pela aba atual. A correção da lista lê todos os personagens já escopados pela campanha e não altera autorização, persistência ou vínculo de usuário.
+- **Limitações:** a implementação atual não possui um campo separado para ativação “Condicional” além de texto livre, não expõe uma visualização de detalhes/editável dedicada para os registros e não renderiza `CharacterResource` na aba Habilidades & magia. O modelo de atribuição diferencia preparada/não preparada para magias, mas não cria uma distinção adicional de “conhecida” versus “preparada”; todos os registros cadastrados são atribuições da ficha. Os efeitos, componentes, salvaguardas e escalonamentos foram preservados em `rules` como dados descritivos; não foram criados cálculos ou automações de regras.
+- **Validação do usuário:** recarregar `A Primeira Fissura` e conferir dois cartões em Personagens — Krev Zektra e Mago de Homologação — e abrir o segundo. Depois observar na aba Habilidades & magia os grupos Habilidades/Truques/Magias, os níveis 1 e 2, as seis caixas Preparada, o contador 1/1 de Arma de Sopro, exclusão/uso e a ausência visual dos espaços de magia. Não iniciar redesign nesta etapa.
+- **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-045"></a>
 ## [x] PER-045 — Correção definitiva do layout dos slots de equipamento

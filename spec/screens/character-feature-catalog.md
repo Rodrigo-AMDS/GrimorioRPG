@@ -1,42 +1,44 @@
 # Catálogo de habilidades, magias e recursos
 
 > Estado: em validação
-> Última atualização: 2026-10-26
-> Item relacionado: [PER-008 — Catálogo de habilidades, magias e recursos](../../tasks/MODULE-PERSONAGEM.md#per-008)
+> Última atualização: 2026-11-14
+> Itens relacionados: [PER-008 — Catálogo de habilidades, magias e recursos](../../tasks/MODULE-PERSONAGEM.md#per-008) e [PER-048 — Cadastro, edição e integridade](../../tasks/MODULE-PERSONAGEM.md#per-048)
 
 ## Identificação
 
 - **Rota:** `/campanhas/[id]/mestre/habilidades` e aba Habilidades da ficha `/campanhas/[id]/mestre/personagens/[characterId]`.
 - **Papel autorizado:** Mestre com permissão de gerenciamento da campanha.
 - **Objetivo:** oferecer, dentro da ficha, uma área pessoal e visualmente organizada para registrar habilidades, truques, magias e recursos de um único aventureiro.
-- **Fonte de design:** referências gerais em `docs/FIGMA.md`; tela específica ainda precisa ser conferida/criada no Figma antes da implementação.
+- **Fonte de design:** a tela atual e esta especificação são a referência de produto; não depende de Figma.
 - **Requisitos relacionados:** `docs/PRODUCT_SPEC.md`, [Ficha do aventureiro](character-sheet.md) e `spec/system/security-and-data.md`.
 
 ## Estrutura e conteúdo
 
-Na aba Habilidades, a ficha apresenta um cabeçalho pessoal, resumo de registros, busca local e quatro grupos: Habilidades, Truques, Magias e Recursos. O botão `Adicionar à ficha` abre um modal limpo, sem navegação para outro catálogo, e cada criação já nasce vinculada exclusivamente ao personagem aberto.
+Na aba Habilidades, a ficha apresenta um cabeçalho pessoal, resumo de registros, busca local e quatro grupos: Habilidades, Truques, Magias e Recursos. `Adicionar` abre um formulário para criar um registro pessoal, e `Biblioteca` abre um seletor de definições globais da campanha. O vínculo da Biblioteca pertence apenas ao personagem aberto; a definição global não é editada nem excluída nesse fluxo.
 
-A taxonomia persistida possui ABILITY, SPELL e RESOURCE; no modal, `Truque` é uma magia de nível 0. Magias oferecem nível 1–9, escola, ativação, alcance, duração, componentes, teste/salvaguarda, concentração, ritual, preparo e escalonamento. Habilidades e recursos aceitam usos atuais/máximos e recuperação. A fonte registra a origem. O sistema aceita descrições escritas pelo Mestre, sem copiar textos proprietários. A estrutura foi conferida contra as regras gratuitas de 2024 em [Spells](https://www.dndbeyond.com/sources/dnd/br-2024/spells/).
+A taxonomia persistida possui ABILITY, SPELL e RESOURCE; no formulário, `Truque` é uma magia de nível 0, sem seletor de nível, ritual ou preparação. Magias comuns exigem nível de 1 a 9, escola selecionável, tempo de conjuração e podem registrar alcance, duração, teste/salvaguarda, concentração, ritual, preparo e escalonamento. Componentes de conjuração usam V/S/M estruturados; ao selecionar Material, o formulário revela descrição, custo opcional e consumo. Esses valores são persistidos no JSON `rules`, que preserva também a string de componentes para registros legados. Habilidades e recursos aceitam usos atuais/máximos e recuperação; recursos não exigem ativação. A fonte registra a origem. O preparo é estado individual de `CharacterFeatureAssignment`, não atributo da definição compartilhada.
 
 ## Estados planejados
 
 - **Inicial/carregando:** aguarda autorização e catálogo da campanha.
-- **Conteúdo disponível:** permite buscar registros pessoais, alterar o preparo de magias, consumir/restaurar usos e remover o registro da própria ficha.
-- **Criação:** modal mantém os campos inseridos diante de falha e adapta os controles ao tipo escolhido. Truques fixam nível 0; magias comuns liberam nível e preparo.
+- **Conteúdo disponível:** permite buscar registros vinculados, alternar o preparo de cada magia elegível e abrir detalhe. O detalhe oferece edição somente para registros pessoais e remoção com confirmação.
+- **Criação e edição:** o mesmo formulário mantém os campos inseridos diante de falha e adapta controles ao tipo escolhido. Truques fixam nível 0; magias comuns liberam nível e preparo. Nomes e descrições são obrigatórios; usos atuais não podem exceder usos máximos.
+- **Biblioteca:** carrega somente definições globais autorizadas da campanha, permite vincular uma entrada e confirma antes de desvinculá-la. Desvincular não altera a definição compartilhada.
 - **Vazio:** explica como criar o primeiro registro pessoal.
 - **Erro e recuperação:** mantém os dados do formulário quando a gravação falhar e informa o erro.
 - **Sem autorização:** não envia nem exibe o catálogo a usuários sem acesso à campanha.
 
 ## Interações e regras
 
-- Somente o Mestre cria, altera uso/preparo ou remove registros estruturais.
-- O vínculo é criado na mesma transação do registro e é exclusivo do personagem e da campanha da rota.
+- Somente o Mestre cria, edita registros pessoais, altera uso/preparo ou remove vínculos estruturais.
+- A criação pessoal cria definição e vínculo na mesma transação, exclusivos do personagem e da campanha da rota. A edição estrutural exige que a definição tenha `ownerCharacterId` igual ao personagem aberto.
+- Remover uma entrada pessoal exclui a definição e seus vínculos em cascata; remover uma entrada da Biblioteca somente exclui o vínculo da ficha.
 - A ficha apresenta cada vínculo no grupo correto, sem transformar automaticamente qualquer registro em “habilidade”.
 - A existência de modelos não elimina conteúdo excepcional/homebrew; a fonte informada pelo Mestre documenta a origem, sem concessão automática de bônus mecânico.
 
 ## Dados e autorização
 
-- **Dados lidos/escritos:** entradas pessoais e vínculos em `feature_catalog_entries` e `character_feature_assignments`; `ownerCharacterId` impede que uma entrada pessoal seja retornada para outra ficha. `CharacterFeature` legado é preservado, mas não exibido.
+- **Dados lidos/escritos:** entradas pessoais e globais vinculadas em `feature_catalog_entries` e `character_feature_assignments`; `ownerCharacterId` impede que uma entrada pessoal seja retornada para outra ficha. A Biblioteca filtra `ownerCharacterId: null`. `CharacterFeature` legado é preservado, mas não exibido.
 - **Escopo de campanha/personagem:** cada leitura, criação, atualização e exclusão filtra simultaneamente campanha, personagem e, para entradas pessoais, `ownerCharacterId`.
 - **Checagem no servidor:** sessão e permissão de gerenciamento antes de toda leitura estrutural ou escrita.
 - **Arquivos/broadcasts envolvidos:** a definir; nenhum segredo do Mestre pode ser enviado ao jogador.
@@ -47,11 +49,11 @@ A taxonomia persistida possui ABILITY, SPELL e RESOURCE; no modal, `Truque` é u
 - Acessibilidade e teclado: filtros, formulários e vínculos operáveis por teclado, com rótulos e mensagens de erro.
 - Responsividade: desktop-first, com fluxo utilizável em telas menores.
 - Desempenho percebido/medido: pesquisar e filtrar sem recarregar o catálogo inteiro a cada interação.
-- Testes e verificações: autorização cruzada entre campanhas, impedimento de criar/alterar/excluir entrada de outra ficha e limites de usos.
+- Testes e verificações: validação de truques e limites de usos, autorização cruzada entre campanhas, impedimento de criar/alterar/excluir entrada de outra ficha e build tipado.
 
 ## Decisões pendentes e limitações
 
-- Editor completo de atualização em lote e fluxo de aprovação de homebrew ficam para incrementos posteriores.
+- Consumo/restauração operacional de usos, editor em lote, limite mecânico de magias preparadas e fluxo de aprovação de homebrew ficam para incrementos posteriores.
 
 ## Histórico
 
@@ -60,3 +62,5 @@ A taxonomia persistida possui ABILITY, SPELL e RESOURCE; no modal, `Truque` é u
 | 2026-10-16 | PER-008 | Direção inicial registrada; implementação pendente. |
 | 2026-10-23 | PER-008 | Catálogo e vínculos genéricos implementados em validação. |
 | 2026-10-26 | PER-008 | Ficha redesenhada como área pessoal; criação em modal para habilidade, truque, magia e recurso; persistência exclusiva por personagem. |
+| 2026-11-14 | PER-048 | Criação, edição e exclusão de registros pessoais; vínculo/desvínculo seguro da Biblioteca; validação de nível, preparo e usos; preparação persistida por vínculo. |
+| 2026-11-14 | PER-049 | Formulários corrigidos com espaçamento isolado, seletor temático, tempo de conjuração, escolas, recursos reorganizados e componentes V/S/M persistidos em `rules`. |
