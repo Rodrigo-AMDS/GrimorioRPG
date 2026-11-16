@@ -1,7 +1,7 @@
 # Ficha do aventureiro (visão do Mestre)
 
 > Estado: atual, com evolução planejada
-> Última atualização: 2026-11-12
+> Última atualização: 2026-11-14
 > Itens relacionados: [desempenho](../../tasks/MODULE-PERSONAGEM.md#per-002), [retrato](../../tasks/MODULE-PERSONAGEM.md#per-003), [condição inicial](../../tasks/MODULE-PERSONAGEM.md#per-004), [reestruturação funcional da Condição](../../tasks/MODULE-PERSONAGEM.md#per-031), [mãos](../../tasks/MODULE-PERSONAGEM.md#per-005), [mochila](../../tasks/MODULE-PERSONAGEM.md#per-006), [salvamento automático](../../tasks/MODULE-PERSONAGEM.md#per-007), [habilidades](../../tasks/MODULE-PERSONAGEM.md#per-008), [desempenho da imagem](../../tasks/MODULE-PERSONAGEM.md#per-009) e [prioridade do retrato](../../tasks/MODULE-PERSONAGEM.md#per-012)
 
 ## Identificação
@@ -39,6 +39,13 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 - A abertura da ficha a partir da campanha deve ter menor tempo de espera e um estado de carregamento confiável enquanto os dados autorizados são obtidos.
 - O botão `Salvar ficha` foi removido. Cada edição aguarda 800 ms sem nova alteração, serializa a ficha completa e indica estado de salvamento, sucesso e erro sem perder alterações silenciosamente. Salvamentos em voo são serializados e uma nova edição fica enfileirada para evitar respostas fora de ordem.
 - A aba Habilidades deixa de tratar todo conteúdo como uma habilidade genérica. Truques, magias e demais grupos definidos para a ficha ficam separados; conteúdos padronizados são cadastrados em catálogo próprio e vinculados ao personagem, de modo análogo a modelos do Arsenal e instâncias do inventário.
+- A aba Habilidades & magia usa cabeçalho compacto, busca, filtros contextuais e seções verticais recolhíveis que só aparecem quando possuem registros. Magias de nível 1 a 9 são agrupadas em ordem crescente e truques ficam separados; cada linha mostra ícone provisório, origem, ativação e efeito mecânico resumido, com preparação e usos no próprio fluxo. A exclusão sai da linha e fica disponível nas opções do detalhe, sempre com confirmação.
+- O detalhe de uma habilidade, magia ou recurso abre em modal no padrão visual do Arsenal, exibindo somente propriedades preenchidas, efeito mecânico complementar sem duplicar a descrição, descrição completa, usos/recuperação e marcadores de concentração/ritual quando aplicáveis. Escape fecha os modais.
+- Personagens conjuradores podem exibir um resumo compacto de conjuração alimentado por `CharacterResource`; cada espaço usa indicador circular fixo e contagem numérica disponível/máxima. Métricas de conjuração continuam limitadas aos dados atualmente homologados, sem criar um motor de conjuração ou regras universais.
+- O cadastro pessoal mantém cabeçalho, conteúdo rolável e rodapé de ações fixos dentro do modal, com controles de seleção visualmente integrados e sem scrollbar branca destoante.
+- O resumo de conjuração distribui estatísticas e espaços em áreas horizontais independentes; os indicadores usam dimensões fixas e os registros exibem concentração/ritual de forma discreta quando esses dados existem. A descrição resumida cresce com a largura disponível antes de truncar, enquanto preparação e opções permanecem alinhadas à direita.
+- O formulário de habilidade só mostra usos, máximo e recuperação depois que `Possui usos limitados` é ativado; recursos continuam exibindo seu controle de reserva sem exigir ativação. Truques mantêm nível zero fixo e distinguem escalonamento por nível do personagem de escalonamento por espaço superior.
+- A aba permite criar e editar registros pessoais no mesmo formulário e vincular definições globais pela Biblioteca. Definições globais não podem ser alteradas por uma ficha: sua remoção apenas desfaz o vínculo. O preparo pertence ao vínculo de cada personagem; truques não exibem nem persistem preparo ou ritual, e magias comuns exigem nível de 1 a 9.
 - Os quadrados dos slots de mãos serão ampliados para manter ícone, conteúdo e o estado “Vazio” integralmente dentro das bordas em desktop e 390 px.
 - A definição de peso dos itens permanece no Arsenal; a inspeção do personagem não oferece edição manual de peso.
 - A PER-036 está em validação: o quadro de Equipamento foi compactado e a faixa superior passou a exibir CA, carga e o estado honesto da sintonização; a seleção de conjunto de armas é apenas visual até que regras de combate sejam revisadas.
@@ -103,10 +110,11 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 ## Histórico
 
 | Data | Task | Mudança entregue |
+|---|---|---|
+| 2026-11-14 | PER-048 | Cadastro, edição e exclusão de registros pessoais, vínculo seguro da Biblioteca e validações de truques, magias e usos em validação. |
 | 2026-11-12 | PER-021 | Feedback de autosave salvo tornado transitório, preservando pendência, gravação, erro e retry. |
 | 2026-11-12 | PER-020 | Cards de atributos compactados, com nomes completos, valores destacados e modificadores em destaque, mantendo a grade 3×2. |
 | 2026-11-12 | PER-019 | Retrato da Identidade ampliado no desktop, integrado ao fundo e com upload discreto, acessível e responsivo. |
-|---|---|---|
 | 2026-11-12 | PER-015 | Slots de mãos ampliados para manter ícone, conteúdo e o estado “Vazio” dentro das bordas em desktop e 390 px. |
 | 2026-11-12 | PER-016 | Edição manual de peso removida da inspeção do personagem; o cálculo continua lendo o peso definido no Arsenal. |
 | 2026-11-13 | PER-027 | Cabeçalho contextual e grade de atributos da ficha extraídos para componentes reutilizáveis, sem alterar o contrato de autosave. |
@@ -124,3 +132,10 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 | 2026-10-16 | PER-001 | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |
 | 2026-10-16 | Tasks de evolução da ficha | Direção de produto registrada; nenhuma implementação realizada. |
 | 2026-11-12 | PER-018 | Contrato de vinculação da Identidade validado contra dados reais do Krev Zektra e coberto por teste de schema; nenhuma correção de dado foi necessária. |
+### Etapa 3 — Motor de conjuração
+
+A aba Habilidades & magia preserva o resumo aprovado e passa a carregar seu estado de conjuração do servidor. O Mestre pode alternar círculos de espaços, abrir `Conjurar` em truques e magias, selecionar espaço superior, confirmar ritual e encerrar concentração. A ficha renderiza a concentração ativa de forma discreta e mantém os valores após recarga.
+
+O descanso longo é confirmado em um popover da Vitalidade e persiste em uma transação autorizada. Ele recupera espaços de magia e recursos configurados para descanso longo, restaura PV até o máximo quando esse campo existe, recupera metade dos dados de vida disponíveis (mínimo um), reduz uma exaustão, zera testes contra a morte e encerra a concentração ativa. A ausência de PV máximos não bloqueia a recuperação dos demais recursos; a interface informa que esse benefício específico permanece pendente de cadastro. O botão fica desabilitado durante a operação e o sucesso só é exibido após a persistência.
+
+`character_concentrations` é a fonte única do estado ativo de concentração. A aba Condição e a aba Habilidades leem e atualizam essa mesma fonte; o autosave de `overrides` não persiste uma cópia concorrente. Descanso longo, encerramento manual e substituição por conjuração propagam a atualização para as duas abas.

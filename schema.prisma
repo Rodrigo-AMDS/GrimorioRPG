@@ -196,6 +196,8 @@ model Character {
   featureAssignments CharacterFeatureAssignment[]
   personalFeatureCatalogEntries FeatureCatalogEntry[] @relation("PersonalFeatureCatalogEntries")
   resources   CharacterResource[]
+  concentration CharacterConcentration?
+  spellcastingHistory SpellcastingHistory[]
   items       ItemInstance[]
   tokens      Token[]
   @@index([campaignId, ownerUserId])
@@ -230,6 +232,37 @@ model CharacterResource {
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   @@index([characterId])
   @@map("character_resources")
+}
+
+model CharacterConcentration {
+  id           String   @id @default(uuid()) @db.Uuid
+  characterId  String   @unique @db.Uuid
+  assignmentId String?  @db.Uuid
+  spellName    String   @db.VarChar(160)
+  startedAt    DateTime @default(now())
+  character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  assignment   CharacterFeatureAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  @@map("character_concentrations")
+}
+
+model SpellcastingHistory {
+  id              String   @id @default(uuid()) @db.Uuid
+  characterId     String   @db.Uuid
+  assignmentId    String?  @db.Uuid
+  entryName       String   @db.VarChar(160)
+  origin          String?  @db.VarChar(120)
+  originalLevel   Int
+  slotLevel       Int?
+  castType        String   @db.VarChar(30)
+  consumed        Boolean  @default(false)
+  concentrationChanged Boolean @default(false)
+  idempotencyKey  String   @unique @db.VarChar(80)
+  details         Json     @default("{}")
+  createdAt       DateTime @default(now())
+  character       Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  assignment      CharacterFeatureAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  @@index([characterId, createdAt])
+  @@map("spellcasting_history")
 }
 
 model FeatureCatalogEntry {
@@ -274,6 +307,8 @@ model CharacterFeatureAssignment {
   updatedAt      DateTime @updatedAt
   character      Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   catalogEntry   FeatureCatalogEntry @relation(fields: [catalogEntryId], references: [id], onDelete: Cascade)
+  concentration CharacterConcentration[]
+  spellcastingHistory SpellcastingHistory[]
   @@unique([characterId, catalogEntryId])
   @@index([characterId, sortOrder])
   @@map("character_feature_assignments")

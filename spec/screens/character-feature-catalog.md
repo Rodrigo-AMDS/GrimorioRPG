@@ -55,6 +55,18 @@ A taxonomia persistida possui ABILITY, SPELL e RESOURCE; no formulário, `Truque
 
 - Consumo/restauração operacional de usos, editor em lote, limite mecânico de magias preparadas e fluxo de aprovação de homebrew ficam para incrementos posteriores.
 
+## Motor de conjuração — Etapa 3
+
+O resumo de conjuração lê o personagem aberto e exibe atributo, modificador, CD (8 + proficiência + modificador), ataque mágico, limite de preparadas quando calculável e espaços persistidos. Círculos são interativos apenas para o Mestre: cada nível é ajustado individualmente e espaços `SPELL_SLOT_n` permanecem distintos de `SPELL_PACT_SLOT_n`.
+
+Cada truque possui a ação `Conjurar` sem consumo de espaço. Magias de nível 1–9 abrem uma confirmação que só lista espaços disponíveis compatíveis; a confirmação revalida o vínculo, preparo quando aplicável, espaço e autorização no servidor. Rituais válidos exibem a alternativa sem consumo e com `+10 minutos`; a magia mantém seu nível original e o nível do espaço usado é registrado separadamente.
+
+Abrir, cancelar ou fechar o modal não executa validação mutável nem conjuração. Erros de carregamento da aba ficam separados das mensagens transitórias da operação; o modal só mostra erro após uma tentativa de confirmação, com texto específico quando o servidor identifica a causa.
+
+A ficha mantém uma concentração ativa por personagem. Uma magia de concentração pede confirmação explícita para substituir a anterior; cancelar não altera espaços nem concentração. A concentração pode ser encerrada manualmente. Cada operação confirmada recebe uma chave idempotente e um registro persistente de auditoria.
+
+O modelo atual infere classes preparadoras (Mago, Clérigo, Druida e Paladino) e conhecedoras (Bardo, Feiticeiro, Bruxo e Patrulheiro) pelo nome da classe. Progressão completa, multiclasse, descanso, componentes do inventário e testes de concentração por dano permanecem fora desta etapa.
+
 ## Histórico
 
 | Data | Task | Mudança entregue |

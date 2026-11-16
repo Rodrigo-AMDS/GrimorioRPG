@@ -34,10 +34,10 @@ function failure(error: unknown) {
 
 export async function GET(request: Request) {
   try {
-    const campaignId = new URL(request.url).searchParams.get("campaignId");
+    const params = new URL(request.url).searchParams; const campaignId = params.get("campaignId"); const scope = params.get("scope");
     if (!campaignId) return NextResponse.json({ error: "campaignId obrigatório" }, { status: 400 });
     await authorize(campaignId);
-    const entries = await prisma.featureCatalogEntry.findMany({ where: { campaignId }, orderBy: [{ kind: "asc" }, { level: "asc" }, { name: "asc" }] });
+    const entries = await prisma.featureCatalogEntry.findMany({ where: { campaignId, ...(scope === "library" ? { ownerCharacterId: null } : {}) }, orderBy: [{ kind: "asc" }, { level: "asc" }, { name: "asc" }] });
     return NextResponse.json({ entries });
   } catch (error) { return failure(error); }
 }

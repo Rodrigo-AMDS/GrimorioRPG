@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { normalizeSpellSlots, ritualAllowed } from "@/lib/spellcasting-engine";
 
 type Kind = "ABILITY" | "SPELL" | "RESOURCE";
 type Mode = "ABILITY" | "CANTRIP" | "SPELL" | "RESOURCE";
@@ -29,6 +30,9 @@ type Assignment = {
   catalogEntry: Entry;
 };
 type Resource = { id: string; kind: string; current: number; maximum: number };
+type SpellSlot = { id: string; kind: string; level: number; current: number; maximum: number; pact: boolean };
+type Concentration = { id: string; spellName: string; startedAt: string } | null;
+type SpellcastingSummary = { ability: string | null; modifier: number | null; proficiencyBonus: number; saveDc: number | null; attackBonus: number | null; preparedLimit: number | null };
 type Draft = {
   mode: Mode;
   name: string;
@@ -135,6 +139,7 @@ const draftFrom = (assignment: Assignment): Draft => {
 export function CharacterFeatureCatalog({
   campaignId,
   characterId,
+  characterClass,
   initialAssignments,
   initialResources,
 }: {
@@ -154,13 +159,56 @@ export function CharacterFeatureCatalog({
     [library, setLibrary] = useState<Entry[] | null>(null),
     [libraryQuery, setLibraryQuery] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [operationError, setOperationError] = useState(""),
+    [spellSlots, setSpellSlots] = useState<SpellSlot[]>(normalizeSpellSlots(initialResources)),
+    [summary, setSummary] = useState<SpellcastingSummary | null>(null),
+    [concentration, setConcentration] = useState<Concentration>(null),
+    [castTarget, setCastTarget] = useState<Assignment | null>(null),
+    [castType, setCastType] = useState<"NORMAL" | "RITUAL">("NORMAL"),
+    [selectedSlotId, setSelectedSlotId] = useState<string | null>(null),
+    [replaceConcentration, setReplaceConcentration] = useState(false);
   const spells = assignments.filter(
     (item) => item.catalogEntry.kind === "SPELL",
   );
   const slots = initialResources
     .filter((item) => item.kind.startsWith("SPELL_SLOT_"))
     .sort((a, b) => resourceLevel(a.kind) - resourceLevel(b.kind));
+  async function refreshSpellcasting() {
+    const response = await fetch(`/api/spellcasting?campaignId=${campaignId}&characterId=${characterId}`, { cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    setSpellSlots(result.slots); setSummary(result.summary); setConcentration(result.concentration); window.dispatchEvent(new CustomEvent("character-concentration-changed", { detail: result.concentration }));
+  }
+  useEffect(() => { void refreshSpellcasting().catch((reason) => setError(reason instanceof Error ? reason.message : "Não foi possível carregar a conjuração.")); }, [campaignId, characterId]);
+  useEffect(() => { const onRest = () => { void refreshSpellcasting().catch((reason) => setError(reason instanceof Error ? reason.message : "Não foi possível atualizar a conjuração após o descanso.")); }; window.addEventListener("character-rest-updated", onRest); return () => window.removeEventListener("character-rest-updated", onRest); }, [campaignId, characterId]);
+  function openCast(assignment: Assignment) {
+    const first = assignment.catalogEntry.level ? spellSlots.find((slot) => !slot.pact && slot.level >= (assignment.catalogEntry.level || 0) && slot.current > 0) : undefined;
+    setOperationError(""); setCastTarget(assignment); setCastType("NORMAL"); setSelectedSlotId(first?.id || null); setReplaceConcentration(false);
+  }
+  async function adjustSlot(slot: SpellSlot, current: number) {
+    const previous = spellSlots; setSpellSlots((items) => items.map((item) => item.id === slot.id ? { ...item, current } : item));
+    try { const response = await fetch("/api/spellcasting", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, resourceId: slot.id, current }) }); if (!response.ok) throw new Error((await response.json()).error); }
+    catch (reason) { setSpellSlots(previous); setError(reason instanceof Error ? reason.message : "Não foi possível ajustar os espaços."); }
+  }
+  async function cast() {
+    if (!castTarget) return; setBusy(true); setOperationError("");
+    try {
+      const response = await fetch("/api/spellcasting", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, assignmentId: castTarget.id, slotId: castType === "NORMAL" ? selectedSlotId : null, castType, replaceConcentration, idempotencyKey: `${castTarget.id}-${Date.now()}-${Math.random().toString(36).slice(2)}` }) });
+      const result = await response.json();
+      if (response.status === 409) { setOperationError(result.error || "Confirme a substituição da concentração ativa."); setReplaceConcentration(true); return; }
+      if (!response.ok) throw new Error(result.error || "Não foi possível executar a conjuração.");
+      setCastTarget(null); setReplaceConcentration(false); setOperationError("");
+      try { await refreshSpellcasting(); } catch { setError("Conjuração registrada, mas não foi possível atualizar a ficha. Recarregue a página."); }
+    } catch (reason) { setOperationError(reason instanceof Error ? reason.message : "Não foi possível executar a conjuração."); }
+    finally { setBusy(false); }
+  }
+  async function endConcentration() {
+    setBusy(true);
+    try { const response = await fetch("/api/spellcasting", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId }) }); if (!response.ok) throw new Error("Não foi possível encerrar a concentração."); setConcentration(null); window.dispatchEvent(new CustomEvent("character-concentration-changed", { detail: null })); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível encerrar a concentração."); }
+    finally { setBusy(false); }
+  }
   const visible = useMemo(
     () =>
       assignments.filter((item) => {
@@ -225,6 +273,10 @@ export function CharacterFeatureCatalog({
         setDetail(null);
         setRemoveTarget(null);
         setLibrary(null);
+        setCastTarget(null);
+        setOperationError("");
+        setReplaceConcentration(false);
+        setSelectedSlotId(null);
       }
     };
     addEventListener("keydown", key);
@@ -488,18 +540,23 @@ export function CharacterFeatureCatalog({
           </button>
         </div>
       </header>
-      {slots.length > 0 && (
+      {(spellSlots.length > 0 || summary) && (
         <section className="spellcasting-summary">
           <div className="spellcasting-summary-title">
             <h3>Resumo de conjuração</h3>
+            {concentration && <span className="concentration-indicator">Concentração: {concentration.spellName} <button type="button" onClick={() => void endConcentration()} disabled={busy}>Encerrar</button></span>}
           </div>
+          {summary && <div className="spellcasting-stats"><span><small>Atributo</small><b>{summary.ability || "—"}</b></span><span><small>Modificador</small><b>{summary.modifier === null ? "—" : `${summary.modifier >= 0 ? "+" : ""}${summary.modifier}`}</b></span><span><small>CD</small><b>{summary.saveDc || "—"}</b></span><span><small>Ataque mágico</small><b>{summary.attackBonus === null ? "—" : `+${summary.attackBonus}`}</b></span><span><small>Preparadas</small><b>{summary.preparedLimit ?? "—"}</b></span></div>}
           <div className="spell-slots">
-            {slots.map((slot) => (
+            {spellSlots.map((slot) => (
               <span key={slot.id}>
-                <b>{resourceLevel(slot.kind)}º nível</b>
+                <b>{slot.pact ? "Pacto" : `${slot.level}º nível`}</b>
                 {Array.from({ length: slot.maximum }, (_, index) => (
-                  <i
+                  <button
+                    type="button"
+                    aria-label={`${slot.pact ? "Pacto" : `${slot.level}º nível`} espaço ${index + 1}`}
                     className={`slot ${index < slot.current ? "available" : "spent"}`}
+                    onClick={() => void adjustSlot(slot, index < slot.current ? index : index + 1)}
                     key={index}
                   />
                 ))}
@@ -567,6 +624,7 @@ export function CharacterFeatureCatalog({
               title={group.title}
               items={group.items}
               detail={setDetail}
+              cast={openCast}
               key={group.title}
             />
           ))}
@@ -620,6 +678,7 @@ export function CharacterFeatureCatalog({
           link={link}
         />
       )}
+      {castTarget && <CastModal assignment={castTarget} slots={spellSlots} castType={castType} setCastType={setCastType} selectedSlotId={selectedSlotId} setSelectedSlotId={setSelectedSlotId} replaceConcentration={replaceConcentration} concentration={concentration} busy={busy} error={operationError} close={() => { setOperationError(""); setCastTarget(null); setReplaceConcentration(false); }} cast={() => void cast()} characterClass={characterClass} />}
     </section>
   );
 }
@@ -627,10 +686,12 @@ function FeatureGroup({
   title,
   items,
   detail,
+  cast,
 }: {
   title: string;
   items: Assignment[];
   detail: (item: Assignment) => void;
+  cast: (item: Assignment) => void;
 }) {
   const [open, setOpen] = useState(true);
   return (
@@ -707,12 +768,21 @@ function FeatureGroup({
               >
                 ···
               </button>
+              {item.catalogEntry.kind === "SPELL" && <button type="button" className="spell-cast-quick" onClick={() => cast(item)}>Conjurar</button>}
             </article>
           ))}
         </div>
       )}
     </section>
   );
+}
+
+function CastModal({ assignment, slots, castType, setCastType, selectedSlotId, setSelectedSlotId, replaceConcentration, concentration, busy, error, close, cast, characterClass }: { assignment: Assignment; slots: SpellSlot[]; castType: "NORMAL" | "RITUAL"; setCastType: (value: "NORMAL" | "RITUAL") => void; selectedSlotId: string | null; setSelectedSlotId: (value: string | null) => void; replaceConcentration: boolean; concentration: Concentration; busy: boolean; error: string; close: () => void; cast: () => void; characterClass: string | null }) {
+  const entry = assignment.catalogEntry;
+  const rules = rulesOf(entry);
+  const ritual = ritualAllowed(characterClass, entry, rules);
+  const compatible = entry.level ? slots.filter((slot) => slot.current > 0 && slot.level >= (entry.level || 0) && (slot.pact ? characterClass?.toLocaleLowerCase("pt-BR").includes("brux") : true)) : [];
+  return <div className="personal-feature-modal-backdrop"><section className="personal-feature-detail-modal spell-cast-modal" role="dialog" aria-modal="true" aria-labelledby="spell-cast-title"><header><div><p className="library-rubric">{entry.level === 0 ? "TRUQUE" : `MAGIA · NÍVEL ${entry.level}`}</p><h2 id="spell-cast-title">{entry.name}</h2><small>{entry.school || "Conjuração"}</small></div><button className="personal-feature-close" type="button" onClick={close}>×</button></header><div className="feature-detail-body"><p className="feature-detail-description">{entry.description}</p><div className="feature-detail-properties"><span><small>Tempo</small><b>{entry.activation || "Não informado"}{castType === "RITUAL" ? " + 10 minutos" : ""}</b></span><span><small>Alcance</small><b>{entry.range || "Não informado"}</b></span><span><small>Duração</small><b>{entry.duration || "Instantânea"}</b></span><span><small>Componentes</small><b>{rules.components || "Não informado"}</b></span></div>{rules.effect && <div className="feature-detail-effect"><small>Efeito</small><p>{rules.effect}</p></div>}{rules.materialCost && <p className="casting-warning">Componente material com custo: {rules.materialCost}{rules.materialConsumed === "true" ? " · consumido" : ""}.</p>}<div className="cast-options"><label>Forma de conjuração<select value={castType} onChange={(event) => setCastType(event.target.value as "NORMAL" | "RITUAL")}><option value="NORMAL">Normal{entry.level ? " · consome espaço" : ""}</option>{ritual && entry.level !== 0 && <option value="RITUAL">Ritual · sem consumo, +10 minutos</option>}</select></label>{castType === "NORMAL" && entry.level !== 0 && <label>Espaço<select value={selectedSlotId || ""} onChange={(event) => setSelectedSlotId(event.target.value || null)}><option value="">Selecione</option>{compatible.map((slot) => <option key={slot.id} value={slot.id}>{slot.pact ? "Magia de Pacto" : `${slot.level}º nível`} · {slot.current}/{slot.maximum}</option>)}</select></label>}</div>{concentration && entry.concentration && <p className="casting-warning">Substituir concentração? A concentração atual em <b>{concentration.spellName}</b> será encerrada ao confirmar.</p>}{replaceConcentration && <p className="casting-warning">Confirme novamente para substituir a concentração ativa.</p>}{error && <p className="form-error" role="alert">{error}</p>}</div><footer><button className="personal-feature-cancel" type="button" onClick={close} disabled={busy}>Cancelar</button><button className="personal-feature-save" type="button" onClick={cast} disabled={busy || (castType === "NORMAL" && entry.level !== 0 && !selectedSlotId)}>{busy ? "Conjurando…" : "Confirmar conjuração"}</button></footer></section></div>;
 }
 function Detail({
   assignment,

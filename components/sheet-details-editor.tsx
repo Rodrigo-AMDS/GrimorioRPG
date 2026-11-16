@@ -10,8 +10,8 @@ type SheetDetails = { portraitUrl?: string; armorClass?: number; speed?: string;
 const clean = (value: unknown): SheetDetails => value && typeof value === "object" ? value as SheetDetails : {};
 const emptyItem = (): Item => ({ name: "", quantity: 1, description: "", equipped: false, kind: "GEAR", slot: "MOCHILA" });
 
-export function SheetDetailsEditor({ initial, mode = "condition", abilities, level, species, className, background }: { initial: unknown; mode?: "condition" | "equipment"; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null }) {
-  return mode === "condition" ? <ConditionEditor initial={initial} abilities={abilities} level={level} species={species} className={className} background={background} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
+export function SheetDetailsEditor({ initial, mode = "condition", abilities, level, species, className, background, campaignId, characterId, initialConcentration, longRestResources }: { initial: unknown; mode?: "condition" | "equipment"; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null; campaignId?: string; characterId?: string; initialConcentration?: { spellName: string; startedAt: Date } | null; longRestResources?: Array<{ id: string; kind: string; current: number; maximum: number; recoveryRule: unknown }> }) {
+  return mode === "condition" ? <ConditionEditor initial={initial} abilities={abilities} level={level} species={species} className={className} background={background} campaignId={campaignId} characterId={characterId} initialConcentration={initialConcentration} longRestResources={longRestResources} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
 }
 
 function EquipmentDetailsEditor({ initial, mode = "equipment" }: { initial: unknown; mode?: "equipment" }) {
