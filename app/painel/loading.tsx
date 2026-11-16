@@ -1,5 +1,5 @@
 import { GrimorioLoading } from "@/components/grimorio-loading";
 
 export default function Loading() {
-  return <GrimorioLoading />;
+  return <GrimorioLoading label="Carregando a biblioteca..." />;
 }

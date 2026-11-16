@@ -9,7 +9,8 @@ Mostrar feedback protegido imediatamente ao abrir uma campanha e reduzir o traba
 
 ## Comportamento
 
-- A rota `/campanhas/[id]` apresenta o loading segmentado enquanto a sessão, campanha e membros são consultados.
+- A rota `/campanhas/[id]` apresenta o loading arcano compartilhado enquanto a sessão, campanha e membros são consultados, com a mensagem curta “Abrindo a campanha...”.
+- A composição é centralizada e contém somente a estrela oficial, um círculo fino com ponto orbital e uma barra indeterminada; não há card ou etapas expostas.
 - O loading não revela nome, imagem, contagens, jogadores ou qualquer outro dado da campanha.
 - O conteúdo final substitui integralmente o loading quando a autorização termina.
 - Links de campanha podem ser pré-carregados pelo Next.js, mas a autorização no servidor continua obrigatória.

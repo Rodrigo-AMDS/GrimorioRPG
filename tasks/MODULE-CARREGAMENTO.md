@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 1
+- Planejadas: 0
 - Em andamento: 0
 - Em validação: 0
 - Bloqueadas: 0
-- Concluídas: 2
+- Concluídas: 3
 
 <a id="load-001"></a>
 ## [x] LOAD-001 — Tela de carregamento ao abrir o Grimório
@@ -57,3 +57,20 @@
 - **Fluxo para conferência:** na Biblioteca dos Mundos, clicar em uma campanha e confirmar o loading “ABRINDO A CAMPANHA” antes do arquivo; repetir com conexão lenta; confirmar que a campanha autorizada substitui o loading sem sobreposição e que uma campanha sem autorização não revela dados.
 - **Validação do usuário:** aprovada em 10/11/2026.
 - **Commit:** `a60f9cf feat(loading): protect campaign opening transition`.
+
+<a id="load-004"></a>
+## [x] LOAD-004 — Refinar loading arcano reutilizável
+
+- **Status:** Concluída
+- **Origem:** refinamento visual do loading de abertura da ficha de personagem e padronização dos carregamentos da plataforma.
+- **Objetivo:** substituir a composição pesada por um estado minimalista, centralizado e reutilizável, preservando a identidade visual e o comportamento protegido das rotas.
+- **Inclui:** símbolo de estrela, círculo arcano único, ponto orbital discreto, pulsação suave, barra indeterminada fina, textos contextuais personalizáveis, movimento reduzido e responsividade.
+- **Não inclui:** alterações em autenticação, autorização, consultas, persistência, regras, sidebar definitiva ou motor de módulos.
+- **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/screens/campaign-loading.md` e `spec/screens/login-and-library-loading.md`.
+- **Critérios de aceite:** não há card, etapas, textos internos, skeletons ou link de saída no loading normal; o conteúdo permanece centralizado em desktop e 390 px; a animação é discreta e respeita `prefers-reduced-motion`; os fallbacks continuam sem dados privados; erros continuam usando o estado de erro existente.
+- **Verificações previstas:** `npx tsc --noEmit`, `npm test -- --run`, `git diff --check`, build local e inspeção visual em desktop, 390 px e movimento reduzido.
+- **Verificações executadas:** `npx tsc --noEmit` passou; `npm test -- --run` passou (11 arquivos, 31 testes); `git diff --check` passou; `npm run build` passou com Next.js 16.4.6 e gerou as rotas; inspeção no navegador confirmou que a autenticação continua redirecionando uma sessão sem acesso para `/entrar`. A captura do fallback real depende de uma espera de rota/conexão lenta, pois as rotas protegidas redirecionam antes de permanecerem visíveis em navegação local rápida.
+- **Revisão lógica:** o componente compartilhado não recebe nem renderiza dados de campanha/personagem; os fallbacks continuam sendo arquivos `loading.tsx` do App Router e não alteram autorização, queries ou persistência; a ficha deixou de expor rail, etapas, skeletons e link de saída; o estado de erro da ficha continua separado e recuperável; texto, barra e símbolo têm apenas função visual, sem porcentagem simulada ou atraso artificial; `aria-live`, `aria-busy`, `aria-label`, responsividade a 390 px e `prefers-reduced-motion` foram mantidos/tratados. A estabilidade da sidebar real permanece limitada ao shell que já existir, pois o fallback da ficha é um segmento de rota sem layout compartilhado próprio.
+- **Fluxo para conferência:** abrir uma ficha, uma campanha e a Biblioteca em conexão lenta; observar o símbolo, texto curto e barra fina, confirmando que o loading desaparece assim que o conteúdo fica pronto e que não há dados privados antecipados.
+- **Validação do usuário:** aprovada em 16/11/2026.
+- **Commit:** `feat(loading): refine arcane loading experience` (criado localmente após aceite).

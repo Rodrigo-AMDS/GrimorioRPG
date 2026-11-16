@@ -58,7 +58,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 ## Estados
 
-- **Inicial/carregando:** a rota apresenta imediatamente um arquivo protegido, sem nomes ou dados do personagem, enquanto valida sessão e acesso. O estado explica as etapas sem simular porcentagem e oferece saída para a Biblioteca. A navegação da campanha solicita prefetch da ficha em produção.
+- **Inicial/carregando:** a rota apresenta imediatamente o loading arcano compartilhado, centralizado e sem nomes ou dados do personagem, enquanto valida sessão e acesso. O estado usa a estrela oficial, um círculo fino, um ponto orbital, uma barra indeterminada e o texto curto “Abrindo a ficha...”, sem expor etapas internas ou oferecer link durante o carregamento normal. A navegação da campanha solicita prefetch da ficha em produção.
 - **Conteúdo disponível:** Identidade e Condição ficam utilizáveis após a consulta essencial. Equipamento, inventário, catálogo e Habilidades são carregados em limites de streaming próprios; se o usuário abrir uma dessas abas antes da conclusão, a própria aba mostra seu estado de preparação.
 - **Vazio:** slots sem item exibem “Vazio”; mochila vazia orienta adicionar itens do Arsenal.
 - **Erro e recuperação:** falha de uma ação de equipamento restaura o inventário local anterior e exibe aviso de erro. Uma falha da rota mostra uma mensagem sem afirmar alteração de dados, com ações para tentar novamente ou voltar à Biblioteca.
@@ -125,6 +125,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 | 2026-11-13 | PER-031 | Implementação da aba Condição em validação: cálculos, vitalidade, condições, defesas, proficiências, morte, concentração, inspiração e descansos. |
 | 2026-11-12 | PER-017 | Identidade reorganizada em composição compacta, com cabeçalho contextual, atributos com modificadores e feedback de autosave não permanente. |
 | 2026-10-16 | PER-005 | Conjuntos de mãos reorganizados, anéis e iluminação adicionados ao quadro, CA separada e vazios com símbolos contextuais. |
+| 2026-11-16 | LOAD-004 | Loading da ficha substituído por composição arcana minimalista reutilizável, sem card, etapas, skeletons ou saída durante a espera normal. |
 | 2026-11-10 | PER-010 | Ícones fornecidos pelo produto aplicados aos slots vazios de equipamento, preservando texto acessível e regras existentes. |
 | 2026-10-16 | PER-004 | Condição estruturada com métricas, perícias, proficiências, inspiração, morte, bônus, deslocamento e opções de dado de vida. |
 | 2026-10-16 | PER-003 | Retrato alinhado ao cartão de campos no desktop, sem deformação, com placeholder equivalente e composição horizontal responsiva. |
