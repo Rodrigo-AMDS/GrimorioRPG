@@ -10,6 +10,88 @@
 - Concluídas: 31
 - Canceladas: 1
 
+<a id="per-056"></a>
+## [x] PER-056 — Refinar visual da criação de personagem
+
+- **Status:** Concluída
+- **Origem:** Refinamento visual solicitado pelo usuário em 16/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Gerenciamento de aventureiros](../spec/screens/adventurer-management.md).
+- **Objetivo:** remover avisos redundantes e alinhar grade, rodapé e botões da criação ao design system dos modais existentes.
+- **Escopo:** remoção de mensagens auxiliares visíveis, botões Cancelar/Criar ficha, espaçamento da grade de identidade, largura uniforme dos campos e rodapé responsivo.
+- **Não inclui:** persistência, vínculo, cálculos, validações, rotas, banco ou abas operacionais.
+- **Critérios de aceite:** criação permanece funcional; nenhum aviso interno aparece; botão primário dourado sem ícone, secundário escuro, ambos compactos e alinhados à direita; campos e atributos preservam a grade responsiva.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou com 11 arquivos e 31 testes; `npm run build` passou; `git diff --check` passou com os avisos de conversão LF/CRLF já existentes. A comparação estrutural reutilizou as dimensões, tipografia, cores e estados dos botões dos modais aprovados. Não houve alteração de banco, rota, action, persistência, validação ou regra de cálculo.
+- **Revisão lógica:** o formulário mantém os mesmos campos, nomes, handlers controlados, `useActionState`, estado de carregamento, erro e ação de criação; foram removidos somente os dois textos auxiliares e o ícone decorativo do botão. O botão Cancelar continua sendo navegação sem escrita e agora, por ser um link, recebe `inline-flex` com centralização e `line-height` explícitos. O seletor de último `label` que afetava a largura de Família de origem foi neutralizado somente dentro da grade de criação. As regras de vínculo, atributos, abas, redirecionamento e persistência permanecem fora da alteração.
+- **Validação do usuário:** aceita pelo usuário em 16/11/2026 após a correção pontual do alinhamento do link `Cancelar` e da largura de `Família de origem`.
+- **Commit:** `35d2199` — `fix(personagem): refina criação de ficha`.
+
+<a id="per-055"></a>
+## [ ] PER-055 — Corrigir persistência, reatividade e cálculos na criação de ficha
+
+- **Status:** Em validação
+- **Origem:** Correção de homologação solicitada pelo usuário em 16/11/2026.
+- **Spec afetada:** [Ficha do aventureiro](../spec/screens/character-sheet.md), [Gerenciamento de aventureiros](../spec/screens/adventurer-management.md) e [segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** fazer o modo de criação funcionar com o mesmo editor da ficha, feedback de salvamento, atributos reativos, cabeçalho atualizado e persistência atômica.
+- **Escopo:** estado controlado da criação, `useActionState`/pending/erro, criação versus edição, modificadores centrais, atualização do cabeçalho, alinhamento da identidade e sincronização dos derivados já existentes.
+- **Não inclui:** novo fluxo visual, dados reais de Blanca, alterações destrutivas, nova migration ou duplicação do motor de regras.
+- **Critérios de aceite:** preencher, calcular e salvar uma ficha cria exatamente um personagem com o jogador/campanha corretos; recarregar preserva dados; edição atualiza o mesmo ID; cancelar/falha não cria registros incompletos; modificadores e cabeçalho reagem imediatamente.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou com 11 arquivos e 31 testes; `npm run build` passou; `git diff --check` passou com os avisos de conversão LF/CRLF já existentes. A função central `abilityModifier` existente foi reutilizada e a grade foi validada pelos testes de regras já existentes (`15→+2`, `8→-1`). Nenhum dado de Blanca foi cadastrado e nenhuma alteração destrutiva ou migration foi executada.
+- **Revisão lógica:** a criação usa `useActionState` e mantém os valores controlados no cliente; falha retorna mensagem sem limpar os campos e `pending` bloqueia novos submits. O Server Action valida o payload, injeta alinhamento/arquétipo/origem no `overrides`, cria User/Character já vinculados ao `campaignId`/`ownerUserId` em transação e só chama `redirect` depois de obter o ID real; redirect não é capturado como erro. O modo de edição continua usando `updateCharacter` e o autosave existente pelo `characterId`; `SheetTabShell autosave={false}` só é aplicado no modo novo. A grade atualiza modificadores e a aba Condição recebe os atributos atuais para recalcular seus derivados; o cabeçalho acompanha nome, espécie, classe e nível sem persistência. A identidade usa duas colunas e a ação de salvar está visível; em mobile colapsa para uma coluna. A conta/jogador/campanha continuam protegidos pelo acesso do servidor.
+- **Alterações realizadas:** criado `components/new-character-form.tsx`; `CharacterAbilityGrid` agora aceita valores controlados e reutiliza `abilityModifier`; a rota `personagens/novo` passou a usar o formulário controlado e `useActionState`; `SheetTabShell` preserva o modo de criação sem autosave; `createCharacter` grava dados estruturais iniciais; CSS da aba Identidade, alerta e salvamento foi ajustado; a documentação da tela foi atualizada.
+- **Limitações de teste efetivo:** não foi criado personagem de teste nem enviada a ficha Blanca ao banco, conforme restrição. Portanto, a persistência ponta a ponta com dados reais, acesso pela conta do jogador e falha de rede ainda precisam de conferência manual autorizada na homologação.
+- **Validação do usuário:** pronta para conferência. Usar o card sem ficha e os dados de referência de Blanca sem confirmar o salvamento até revisar: alinhamento, cabeçalho reativo, modificadores `+2/+0/+2/-1/+2/+1`, condição derivada, botão `Criar ficha`, erro preservando campos, salvamento, recarga, card atualizado e reabertura das abas. Não marcar como concluída nem criar commit até aceite.
+- **Commit:** não criar antes do aceite do usuário.
+
+<a id="per-054"></a>
+## [ ] PER-054 — Consolidar criação de ficha no editor completo
+
+- **Status:** Em validação
+- **Origem:** Correção de fluxo solicitada pelo usuário em 16/11/2026.
+- **Spec afetada:** [Gerenciamento de aventureiros](../spec/screens/adventurer-management.md), [Ficha do aventureiro](../spec/screens/character-sheet.md) e [navegação do Mestre](../spec/system/master-navigation.md).
+- **Objetivo:** substituir o direcionamento da tela legada “Forjar ficha” pelo editor completo já utilizado pela ficha, preservando o jogador e a campanha iniciadores.
+- **Escopo:** consolidar a rota `/mestre/personagens/novo` no shell da ficha, pré-selecionar e proteger o jogador do card, persistir somente no envio final e redirecionar para a ficha completa criada.
+- **Não inclui:** nova identidade visual, remoção prematura de componentes, mudança de banco/migration ou alteração de módulos operacionais existentes.
+- **Critérios de aceite:** criar a partir de conta existente ou nova conta abre o editor correto; cancelar não cria registros; salvar cria uma única ficha na campanha e para o jogador corretos; o card passa a abrir “Ver ficha”; fichas existentes continuam abrindo no editor completo.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou com 11 arquivos e 31 testes; `npm run build` passou; `git diff --check` passou com os avisos de conversão LF/CRLF já existentes. A investigação confirmou que o card apontava para `/campanhas/[id]/mestre/personagens/novo`, cuja implementação era a tela legada “Forjar ficha”; a ficha completa existente está em `/campanhas/[id]/mestre/personagens/[characterId]` e usa `SheetTabShell`, `CharacterAbilityGrid`, `SheetDetailsEditor` e `CharacterFeatureCatalog`. Nenhum banco, endpoint ou dado existente foi alterado.
+- **Revisão lógica:** `/novo` valida sessão, campanha, permissão `manage` e membro PLAYER ativo antes de renderizar. O `ownerUserId` é capturado do contexto do card, exibido como somente leitura e usado pelo Server Action fechado na rota; o valor enviado pelo cliente não substitui esse contexto. `SheetTabShell autosave={false}` impede chamadas de autosave com o identificador fictício `novo`; a criação só chama `createCharacter` no submit final e então redireciona para a ficha real. Cancelar navega sem escrita. `createCharacter` preserva a transação, exige vínculo ativo, grava atributos/overrides/features iniciais e mantém User, CampaignMember e Character distintos. O editor existente por ID não foi removido nem alterado nos módulos operacionais.
+- **Alterações realizadas:** a rota legada foi substituída pelo shell da ficha em `app/campanhas/[id]/mestre/personagens/novo/page.tsx`; `SheetTabShell` ganhou a opção explícita `autosave`; `createCharacter` passou a aceitar os dados estruturais iniciais; estilos contextuais foram adicionados em `app/globals.css`; a spec de gerenciamento de aventureiros foi atualizada.
+- **Limitação:** equipamento, habilidades e magias operacionais dependem de um `characterId` persistido; a criação mostra as mesmas abas e orienta salvar a identidade antes de abrir os editores completos na ficha criada. Não há criação antecipada ou registro temporário.
+- **Validação do usuário:** pronta para conferência. A partir de um card sem ficha, clicar `Criar ficha`, verificar o shell completo, o jogador pré-selecionado e bloqueado, preencher identidade/atributos/condição, testar cancelar e confirmar que nada foi criado; depois salvar, conferir o redirecionamento à ficha completa, recarregar e testar as abas operacionais. Repetir com conta existente e nova conta. Não marcar como concluída nem criar commit até o aceite.
+- **Commit:** não criar antes do aceite do usuário.
+
+<a id="per-053"></a>
+## [ ] PER-053 — Refinar visual do modal de vinculação de aventureiros
+
+- **Status:** Em validação
+- **Origem:** Refinamento visual solicitado pelo usuário em 16/11/2026.
+- **Spec afetada:** [Gerenciamento de aventureiros](../spec/screens/adventurer-management.md).
+- **Objetivo:** alinhar o modal de vinculação ao design system dos modais de habilidades e conjuração, preservando integralmente seu funcionamento.
+- **Escopo:** container, overlay, cabeçalho, abas de modalidade, campos, estados de foco/hover/desabilitado, mensagens e rodapé responsivo.
+- **Não inclui:** regras de negócio, banco, autenticação, permissões, endpoints ou alteração do fluxo funcional.
+- **Critérios de aceite:** as duas modalidades têm acabamento consistente com os modais aprovados; botão primário dourado, cancelar secundário escuro e vermelho reservado para exclusão; textos sem caixa alta forçada; modal compacto, acessível e sem cortes em telas menores.
+- **Verificações:** `npm run prisma:validate` passou; `npx tsc --noEmit` passou; `npm test -- --run` passou com 11 arquivos e 31 testes; `npm run build` passou; `git diff --check` passou com os avisos de conversão LF/CRLF já existentes. Nenhuma alteração de banco, endpoint, autenticação, permissão ou regra de negócio foi feita. A inspeção estrutural comparou o modal com `personal-feature-modal`, `personal-feature-types`, `personal-feature-modal-actions`, `personal-feature-close`, `personal-feature-cancel` e `personal-feature-save`. A inspeção visual no navegador ficou limitada porque a janela disponível não expôs uma árvore/aba controlável do app local; o build confirmou a composição e os estados CSS compilados.
+- **Revisão lógica:** o componente continua usando os mesmos estados `open`, `mode`, `busy`, `feedback` e `removeTarget`, os mesmos handlers `submit`/`remove`, endpoints, payloads e `router.refresh()`. As mudanças são somente classes, texto, atributos ARIA e CSS. O modal continua bloqueando ações durante requisição, mostra erros/sucesso, alterna modalidades sem perder autorização e mantém o modal destrutivo separado com botão vermelho.
+- **Validação do usuário:** pronta para conferência visual. Abrir Personagens → Vincular aventureiro e conferir ambas as modalidades em desktop e largura móvel; observar título, abas, foco dos campos, rodapé, botão primário dourado, Cancelar escuro e alternância sem alteração do fluxo. Não marcar como concluída nem criar commit até aceite.
+- **Commit:** não criar antes do aceite do usuário.
+
+<a id="per-052"></a>
+## [ ] PER-052 — Corrigir cadastro, vinculação e exclusão de aventureiros
+
+- **Status:** Em validação
+- **Origem:** Correção solicitada para a homologação de cadastro de aventureiros em 16/11/2026.
+- **Spec afetada:** [Gerenciamento de aventureiros](../spec/screens/adventurer-management.md), [navegação do Mestre](../spec/system/master-navigation.md) e [segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** tornar o vínculo de contas e o cadastro de personagens operacionais, transacionais, autorizados e observáveis, incluindo exclusão segura de personagens sem remover a conta do jogador.
+- **Escopo:** investigar e corrigir ações de conta existente/nova; feedback de validação, carregamento, sucesso e erro; prevenção de submissão duplicada; criação contextual de ficha; exclusão confirmada; remoção controlada dos dois personagens de homologação identificados; testes de autorização, persistência e integridade.
+- **Não inclui:** cadastro automático de Blanca, exclusão global da conta Gustavo, alteração de regras de ficha ou reformulação completa da página.
+- **Critérios de aceite:** operações existentes e novas retornam mensagens específicas; criação de conta e vínculo são atômicos; personagem só é criado para membro da campanha; exclusão remove dependências do personagem e preserva o usuário; mestre gerencia e jogador não gerencia; após recarga a listagem permanece correta.
+- **Verificações:** `npm run prisma:validate` passou; `npx tsc --noEmit` passou; `npm test -- --run` passou com 11 arquivos e 31 testes; `npm run build` passou; `git diff --check` passou com avisos já existentes de conversão LF/CRLF. A inspeção pré-exclusão confirmou a campanha `A Primeira Fissura`, a conta única Gustavo (`759cc735-bbef-4a1c-8365-829dad0338e7`) e os personagens `530c0acd-4247-4d88-b4cf-4b99aeed603a`/`00d2e11b-7f32-4b2f-a884-338a1a3eb387`. Foram removidos em uma transação: 2 personagens, 5 instâncias de item, 2 recursos, 18 atribuições, 18 entradas pessoais, 8 históricos de conjuração, 2 assets de imagem e 1 vínculo de campanha; não havia features, tokens, attachments ou concentrações. A primeira tentativa excedeu o timeout padrão de 5s e sofreu rollback completo; a repetição com timeout transacional de 20s concluiu. A verificação posterior confirmou que os dois nomes não restam na campanha, Gustavo continua `ACTIVE` e a conta não possui mais vínculo/personagem nessa campanha. Não foi executado DDL, `prisma db push`, reset, DROP, TRUNCATE ou migration.
+- **Revisão lógica:** as rotas de vínculo, criação e exclusão revalidam sessão e campanha no servidor; somente proprietário/GM ativo recebe `manage`. Conta existente valida usuário ativo e rejeita vínculo ativo duplicado; conta nova usa `User.create` e `CampaignMember.create` na mesma transação, com hash de senha e tratamento de username duplicado. Criação/edição de ficha não recria nem reativa membro silenciosamente: exige vínculo ativo, mantendo User e Character distintos. A exclusão valida `characterId + campaignId`, registra auditoria antes da remoção, desvincula imagens, remove dependências explícitas e a ficha em transação; o usuário não é excluído. No cliente, modal, estado busy, mensagens específicas e `router.refresh()` cobrem sucesso, erro, recarga e bloqueio de submissão duplicada. Jogador comum não recebe os componentes de gestão e também é negado no servidor. Nenhum segredo ou `passwordHash` é retornado.
+- **Causa raiz:** os formulários anteriores eram Server Actions com retorno silencioso em falha de validação; exceções de backend não eram apresentadas; o vínculo existente usava `upsert`, então uma duplicidade podia parecer sucesso sem mudança observável; a tela não tinha ação de exclusão nem feedback de operação.
+- **Alterações realizadas:** criada a rota `POST /api/campaign-members`; criada a rota `DELETE /api/characters/[characterId]`; adicionados `deleteCharacter` e validações de vínculo em `lib/campaign-service.ts`; criada a UI `components/adventurer-management.tsx`; a página da campanha passou a renderizar cartões e modal; estilos foram adicionados em `app/globals.css`; adicionada a spec `spec/screens/adventurer-management.md`.
+- **Banco/migrations:** nenhuma migration necessária. Alteração de dados de homologação feita diretamente por transação Prisma controlada após inspeção dos IDs e relacionamentos; não houve alteração de schema.
+- **Validação do usuário:** pronta para conferência. Na campanha `A Primeira Fissura`, abrir Personagens e testar: (1) vincular conta existente, (2) usuário inexistente, (3) usuário já vinculado, (4) novo usuário com senha de 12+ caracteres, (5) username duplicado, (6) criar ficha pelo cartão sem ficha, (7) abrir/editar/recarregar a ficha, (8) excluir com confirmação e conferir que a conta permanece. Confirmar também que Mago de Homologação e Krev Zektra não aparecem. Não marcar como concluída nem criar commit até o aceite.
+- **Commit:** não criar antes do aceite do usuário.
+
 <a id="per-051"></a>
 ## [ ] PER-051 — Descanso longo integrado ao motor de conjuração
 
