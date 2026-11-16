@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { seedRulesCatalog2024 } from "./rules-catalog-2024.mjs";
 
 const username = process.env.INITIAL_GM_USERNAME;
 const password = process.env.INITIAL_GM_PASSWORD;
@@ -27,6 +28,7 @@ try {
       update: { passwordHash: testPasswordHash, status: "ACTIVE" }
     });
   }
+  await seedRulesCatalog2024(prisma);
   console.log("Mestre inicial preparado.");
 } finally {
   await prisma.$disconnect();

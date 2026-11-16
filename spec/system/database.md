@@ -10,6 +10,7 @@
 - O schema Prisma versionado é ponto de partida. Não presumir que o banco remoto está sincronizado com ele.
 - Queries devem aplicar escopo de campanha e autorização. Preferir selecionar somente campos necessários, com joins ou consultas paralelas quando isso não enfraquecer a autorização.
 - Modelos do Arsenal são templates; itens no inventário são instâncias relacionadas ao personagem.
+- O catálogo de regras 2024 é global e versionado por edição/fonte; consulte `rules-catalog.md`. Referências opcionais em `Character` não substituem os campos textuais legados até uma etapa de migração revisada.
 
 ## Processo de alteração
 

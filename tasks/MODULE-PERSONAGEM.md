@@ -4,11 +4,39 @@
 
 ## Resumo
 
-- Planejadas: 0
-- Em andamento: 1
+- Planejadas: 1
+- Em andamento: 0
 - Em validação: 18
-- Concluídas: 31
+- Concluídas: 32
 - Canceladas: 1
+
+<a id="per-057"></a>
+## [x] PER-057 — Fundação do catálogo estruturado de regras 2024 — Etapa 1A
+
+- **Status:** Concluída
+- **Origem:** Etapa 1 do catálogo de regras solicitada pelo usuário; edição ajustada para D&D 5e revisão 2024 em 16/11/2026.
+- **Objetivo:** criar a infraestrutura versionada para espécies, opções, classes, subclasses, antecedentes, tendências, proficiências, características, progressões, escolhas e conjuração, sem aplicar regras automaticamente às fichas existentes.
+- **Escopo:** modelos Prisma globais, referências opcionais em `Character`, migration versionada não aplicada ao banco remoto, seed idempotente de conteúdo aberto/licenciado 2024, serviços de consulta e testes de integridade/compatibilidade.
+- **Não inclui:** reformulação visual, selects, assistente de criação, aplicação automática de bônus/recursos, migração dos textos existentes, multiclasse completa ou execução automática de regras.
+- **Specs afetadas:** `spec/system/database.md`, `spec/system/security-and-data.md`, `spec/screens/character-sheet.md`.
+- **Critérios de aceite:** registros oficiais têm IDs estáveis, edição e fonte; relações impedem duplicação e preservam integridade; personagens legados continuam intactos; consultas não expõem dados de campanha; seeds podem ser repetidos sem duplicar; conjuração diferencia perfis sem substituir o motor atual.
+- **Verificações previstas:** `npx prisma validate`, `npx prisma generate`, `npx tsc --noEmit`, `npm test -- --run`, testes de seed/contagens/integridade e `git diff --check`; migration remota permanece pendente de backup e aprovação explícita.
+- **Implementação atual:** adicionados `RuleSource`, espécies/opções, classes, subclasses, antecedentes, tendências, proficiências, características, progressões, espaços, perfis de conjuração e grupos de escolhas. `Character` recebeu apenas referências opcionais; `species`, `className`, `background`, `overrides`, atributos, habilidades, recursos e itens legados não são convertidos nem alterados. Criados endpoint autenticado `/api/rules-catalog`, seed idempotente e migration `20261116_rules_catalog_2024`.
+- **Verificações:** `npx prisma validate --schema ./schema.prisma` passou; `npx prisma generate --schema ./schema.prisma` passou após encerrar o servidor Next.js local que mantinha o engine bloqueado; `npx tsc --noEmit` passou; `npm test -- --run` passou (12 arquivos, 32 testes); `git diff --check` passou. Não foram executados `prisma db push`, `migrate reset`, DROP, TRUNCATE ou migration contra banco remoto.
+- **Revisão lógica:** o catálogo não contém campanha, personagem, senha ou segredo e a rota exige sessão; referências em `Character` são opcionais e usam `SET NULL`; seeds usam `upsert` e IDs estáveis; progressões registram bônus de proficiência sem aplicar cálculo a personagens; perfis distinguem conjuração plena, metade, pacto e não conjurador; o motor atual de conjuração não foi substituído. A migration foi escrita para o schema atual, mas ainda precisa de inspeção/backup/aprovação antes de aplicação remota.
+- **Limitações:** a seed inicial cobre somente conteúdo aberto/licenciado do SRD 5.2.1: 9 espécies, 12 classes, 4 antecedentes, 9 tendências e 18 perícias. Subclasses, características detalhadas, equipamento inicial e listas completas de magia do Livro do Jogador 2024 não foram inventados nem copiados; permanecem pendentes de fonte licenciada/autorizada. A consulta de persistência real ainda depende da aplicação da migration em ambiente seguro.
+- **Validação do usuário:** aceita pelo usuário em 16/11/2026 como fundação da Etapa 1.
+- **Commit:** `feat(rules): add 2024 catalog foundation`.
+
+<a id="per-058"></a>
+## [ ] PER-058 — Expandir conteúdo autorizado do catálogo 2024 — Etapa 1B
+
+- **Status:** Planejada
+- **Origem:** continuação da Etapa 1 após a fundação do catálogo.
+- **Objetivo:** adicionar subclasses, características, escolhas, equipamento inicial e listas de magia somente quando houver fonte aberta/licenciada/autorizada.
+- **Não inclui:** migração automática dos personagens legados ou aplicação de benefícios na ficha.
+- **Dependência:** fonte de conteúdo autorizada além do SRD 5.2.1.
+- **Commit:** a definir após aceite.
 
 <a id="per-056"></a>
 ## [x] PER-056 — Refinar visual da criação de personagem

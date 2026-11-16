@@ -85,7 +85,7 @@ Esta seção registra a direção solicitada para os itens ainda não implementa
 
 ## Dados e autorização
 
-- **Dados lidos/escritos:** a primeira resposta lê somente os campos essenciais do personagem e os usuários ativos vinculados à campanha. Raça, classe, antecedente e nível pertencem ao registro `Character`; tendência, arquétipo futuro e família de origem pertencem a `overrides`. O autosave valida e persiste ambos os grupos pelo servidor, sem valores fixos no cliente. Habilidades, itens do personagem, modelos do Arsenal e imagem de corpo inteiro são lidos separadamente para suas abas.
+- **Dados lidos/escritos:** a primeira resposta lê somente os campos essenciais do personagem e os usuários ativos vinculados à campanha. Raça, classe, antecedente e nível pertencem ao registro `Character`; tendência, arquétipo futuro e família de origem pertencem a `overrides`. O catálogo global 2024 possui referências opcionais (`speciesRuleId`, `speciesOptionId`, `classRuleId`, `subclassRuleId`, `backgroundRuleId`, `alignmentRuleId`), mas a Etapa 1 não altera fichas existentes nem aplica benefícios automaticamente. O autosave valida e persiste ambos os grupos pelo servidor, sem valores fixos no cliente. Habilidades, itens do personagem, modelos do Arsenal e imagem de corpo inteiro são lidos separadamente para suas abas.
 - **Escopo de campanha/personagem:** consultas de item e personagem incluem campanha e personagem da rota.
 - **Checagem no servidor:** `currentSession` e `requireCampaignAccess(..., "manage")` antes da persistência.
 - **Arquivos/broadcasts envolvidos:** imagens são servidas por rota de asset privada e autorizada por campanha; a rota usa cache privado revalidável por `ETag` e só responde 304 após a autorização; esta tela não documenta broadcasts.

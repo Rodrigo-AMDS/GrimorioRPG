@@ -106,6 +106,58 @@ enum FeatureCatalogKind {
   RESOURCE
 }
 
+enum RuleEdition {
+  DND_2024
+}
+
+enum RuleSourceKind {
+  OFFICIAL_SRD
+  LICENSED
+  CUSTOM
+}
+
+enum RuleSpeciesOptionKind {
+  SUBSPECIES
+  VARIANT
+  ANCESTRY
+}
+
+enum RuleProficiencyKind {
+  ABILITY
+  SKILL
+  SAVING_THROW
+  WEAPON
+  ARMOR
+  SHIELD
+  TOOL
+  LANGUAGE
+}
+
+enum RuleFeatureKind {
+  SPECIES
+  CLASS
+  SUBCLASS
+  BACKGROUND
+  GENERAL
+}
+
+enum RuleChoiceScope {
+  SPECIES
+  CLASS
+  SUBCLASS
+  BACKGROUND
+  GENERAL
+}
+
+enum SpellcastingProgression {
+  NONE
+  FULL
+  HALF
+  THIRD
+  PACT
+  OTHER
+}
+
 model User {
   id            String @id @default(uuid()) @db.Uuid
   username      String @unique @db.VarChar(64)
@@ -181,6 +233,12 @@ model Character {
   species     String?
   className   String?
   background  String?
+  speciesRuleId String?
+  speciesOptionId String?
+  classRuleId String?
+  subclassRuleId String?
+  backgroundRuleId String?
+  alignmentRuleId String?
   level       Int @default(1)
   baseStats   Json @default("{}")
   overrides   Json @default("{}")
@@ -200,11 +258,290 @@ model Character {
   spellcastingHistory SpellcastingHistory[]
   items       ItemInstance[]
   tokens      Token[]
+  speciesRule RuleSpecies? @relation(fields: [speciesRuleId], references: [id], onDelete: SetNull)
+  speciesOption RuleSpeciesOption? @relation(fields: [speciesOptionId], references: [id], onDelete: SetNull)
+  classRule RuleClass? @relation(fields: [classRuleId], references: [id], onDelete: SetNull)
+  subclassRule RuleSubclass? @relation(fields: [subclassRuleId], references: [id], onDelete: SetNull)
+  backgroundRule RuleBackground? @relation(fields: [backgroundRuleId], references: [id], onDelete: SetNull)
+  alignmentRule RuleAlignment? @relation(fields: [alignmentRuleId], references: [id], onDelete: SetNull)
   @@index([campaignId, ownerUserId])
   @@index([ownerUserId])
   @@index([profileImageAssetId])
   @@index([equipmentImageAssetId])
   @@map("characters")
+}
+
+model RuleSource {
+  id          String @id
+  edition     RuleEdition
+  kind        RuleSourceKind
+  name        String @db.VarChar(160)
+  referenceUrl String? @db.VarChar(500)
+  attribution String? @db.Text
+  species     RuleSpecies[]
+  classes     RuleClass[]
+  subclasses  RuleSubclass[]
+  backgrounds RuleBackground[]
+  alignments  RuleAlignment[]
+  proficiencies RuleProficiency[]
+  features    RuleFeature[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@map("rule_sources")
+}
+
+model RuleSpecies {
+  id              String @id
+  sourceId        String
+  name            String @db.VarChar(120)
+  summary         String? @db.Text
+  size            String? @db.VarChar(40)
+  baseSpeed       Int?
+  darkvisionRange Int?
+  source          RuleSource @relation(fields: [sourceId], references: [id])
+  options         RuleSpeciesOption[]
+  features        RuleSpeciesFeature[]
+  choiceGroups    RuleChoiceGroup[]
+  characters      Character[]
+  @@index([sourceId])
+  @@map("rule_species")
+}
+
+model RuleSpeciesOption {
+  id          String @id
+  speciesId   String
+  kind        RuleSpeciesOptionKind
+  name        String @db.VarChar(120)
+  summary     String? @db.Text
+  mechanics   Json @default("{}")
+  species     RuleSpecies @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  features    RuleSpeciesFeature[]
+  characters  Character[]
+  @@index([speciesId, kind])
+  @@map("rule_species_options")
+}
+
+model RuleClass {
+  id                String @id
+  sourceId          String
+  name              String @db.VarChar(120)
+  summary           String? @db.Text
+  hitDie            Int
+  subclassLevel     Int
+  spellcasting      SpellcastingProgression @default(NONE)
+  castingAbility    String? @db.VarChar(30)
+  source            RuleSource @relation(fields: [sourceId], references: [id])
+  subclasses        RuleSubclass[]
+  features          RuleClassFeature[]
+  progressions      RuleClassProgression[]
+  spellSlotProgressions RuleSpellSlotProgression[]
+  spellcastingProfiles RuleSpellcastingProfile[]
+  choiceGroups      RuleChoiceGroup[]
+  characters        Character[]
+  @@index([sourceId])
+  @@map("rule_classes")
+}
+
+model RuleSubclass {
+  id              String @id
+  sourceId        String
+  classId         String
+  name            String @db.VarChar(120)
+  summary         String? @db.Text
+  acquisitionLevel Int
+  source          RuleSource @relation(fields: [sourceId], references: [id])
+  class           RuleClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  features        RuleSubclassFeature[]
+  spellcastingProfiles RuleSpellcastingProfile[]
+  choiceGroups    RuleChoiceGroup[]
+  characters      Character[]
+  @@index([classId, acquisitionLevel])
+  @@map("rule_subclasses")
+}
+
+model RuleBackground {
+  id          String @id
+  sourceId    String
+  name        String @db.VarChar(120)
+  summary     String? @db.Text
+  source      RuleSource @relation(fields: [sourceId], references: [id])
+  proficiencies RuleBackgroundProficiency[]
+  features    RuleBackgroundFeature[]
+  choiceGroups RuleChoiceGroup[]
+  characters  Character[]
+  @@index([sourceId])
+  @@map("rule_backgrounds")
+}
+
+model RuleAlignment {
+  id          String @id
+  sourceId    String
+  name        String @db.VarChar(80)
+  summary     String? @db.Text
+  source      RuleSource @relation(fields: [sourceId], references: [id])
+  characters  Character[]
+  @@index([sourceId])
+  @@map("rule_alignments")
+}
+
+model RuleProficiency {
+  id          String @id
+  sourceId    String
+  kind        RuleProficiencyKind
+  name        String @db.VarChar(120)
+  abilityKey  String? @db.VarChar(30)
+  summary     String? @db.Text
+  source      RuleSource @relation(fields: [sourceId], references: [id])
+  backgroundLinks RuleBackgroundProficiency[]
+  @@index([kind, abilityKey])
+  @@map("rule_proficiencies")
+}
+
+model RuleFeature {
+  id          String @id
+  sourceId    String
+  kind        RuleFeatureKind
+  name        String @db.VarChar(160)
+  summary     String? @db.Text
+  level       Int?
+  mechanics   Json @default("{}")
+  source      RuleSource @relation(fields: [sourceId], references: [id])
+  speciesLinks RuleSpeciesFeature[]
+  classLinks  RuleClassFeature[]
+  subclassLinks RuleSubclassFeature[]
+  backgroundLinks RuleBackgroundFeature[]
+  @@index([kind, level])
+  @@map("rule_features")
+}
+
+model RuleSpeciesFeature {
+  speciesId   String
+  optionId    String?
+  featureId   String
+  level       Int?
+  species     RuleSpecies @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  option      RuleSpeciesOption? @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  feature     RuleFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  @@id([speciesId, featureId])
+  @@index([optionId])
+  @@map("rule_species_features")
+}
+
+model RuleClassFeature {
+  classId     String
+  featureId   String
+  level       Int
+  class       RuleClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  feature     RuleFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  @@id([classId, featureId])
+  @@index([classId, level])
+  @@map("rule_class_features")
+}
+
+model RuleSubclassFeature {
+  subclassId  String
+  featureId   String
+  level       Int
+  subclass    RuleSubclass @relation(fields: [subclassId], references: [id], onDelete: Cascade)
+  feature     RuleFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  @@id([subclassId, featureId])
+  @@index([subclassId, level])
+  @@map("rule_subclass_features")
+}
+
+model RuleBackgroundFeature {
+  backgroundId String
+  featureId    String
+  background   RuleBackground @relation(fields: [backgroundId], references: [id], onDelete: Cascade)
+  feature      RuleFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  @@id([backgroundId, featureId])
+  @@map("rule_background_features")
+}
+
+model RuleBackgroundProficiency {
+  backgroundId  String
+  proficiencyId String
+  selectable    Boolean @default(false)
+  background    RuleBackground @relation(fields: [backgroundId], references: [id], onDelete: Cascade)
+  proficiency   RuleProficiency @relation(fields: [proficiencyId], references: [id], onDelete: Cascade)
+  @@id([backgroundId, proficiencyId])
+  @@map("rule_background_proficiencies")
+}
+
+model RuleClassProgression {
+  classId           String
+  level             Int
+  proficiencyBonus  Int
+  hitPointsOnLevelUp String? @db.VarChar(80)
+  cantripsKnown     Int?
+  spellsKnown       Int?
+  preparedSpells    Int?
+  extraAttacks      Int @default(0)
+  class             RuleClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  @@id([classId, level])
+  @@map("rule_class_progressions")
+}
+
+model RuleSpellSlotProgression {
+  classId       String
+  level         Int
+  spellLevel    Int
+  slots         Int
+  pact          Boolean @default(false)
+  class         RuleClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  @@id([classId, level, spellLevel, pact])
+  @@index([classId, level])
+  @@map("rule_spell_slot_progressions")
+}
+
+model RuleSpellcastingProfile {
+  id              String @id
+  classId         String?
+  subclassId      String?
+  abilityKey      String @db.VarChar(30)
+  startLevel      Int
+  progression     SpellcastingProgression
+  acquisitionMode String @db.VarChar(30)
+  pactSlots       Boolean @default(false)
+  ritualCasting   Boolean @default(false)
+  class           RuleClass? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subclass        RuleSubclass? @relation(fields: [subclassId], references: [id], onDelete: Cascade)
+  @@index([classId])
+  @@index([subclassId])
+  @@map("rule_spellcasting_profiles")
+}
+
+model RuleChoiceGroup {
+  id              String @id
+  scope           RuleChoiceScope
+  classId         String?
+  subclassId      String?
+  backgroundId    String?
+  speciesId       String?
+  name            String @db.VarChar(160)
+  requiredLevel   Int?
+  minSelections   Int
+  maxSelections   Int
+  prerequisites   Json @default("{}")
+  class           RuleClass? @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subclass        RuleSubclass? @relation(fields: [subclassId], references: [id], onDelete: Cascade)
+  background      RuleBackground? @relation(fields: [backgroundId], references: [id], onDelete: Cascade)
+  species         RuleSpecies? @relation(fields: [speciesId], references: [id], onDelete: Cascade)
+  options         RuleChoiceOption[]
+  @@index([scope, requiredLevel])
+  @@map("rule_choice_groups")
+}
+
+model RuleChoiceOption {
+  id            String @id
+  groupId       String
+  key           String @db.VarChar(120)
+  name          String @db.VarChar(160)
+  prerequisites Json @default("{}")
+  benefits      Json @default("{}")
+  group         RuleChoiceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  @@unique([groupId, key])
+  @@map("rule_choice_options")
 }
 
 model CharacterFeature {
