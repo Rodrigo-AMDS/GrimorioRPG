@@ -15,6 +15,13 @@ export const createCharacterSchema = z.object({
 });
 
 export const updateCharacterSchema = createCharacterSchema.extend({
+  speciesRuleId: z.string().trim().max(160).optional().or(z.literal("")),
+  speciesOptionId: z.string().trim().max(160).optional().or(z.literal("")),
+  classRuleId: z.string().trim().max(160).optional().or(z.literal("")),
+  subclassRuleId: z.string().trim().max(160).optional().or(z.literal("")),
+  backgroundRuleId: z.string().trim().max(160).optional().or(z.literal("")),
+  alignmentRuleId: z.string().trim().max(160).optional().or(z.literal("")),
+  ruleChoicesJson: z.string().max(30_000).default("{}"),
   featuresJson: z.string().max(30_000).default("[]"),
   sheetJson: z.string().max(80_000).default("{}"),
   strength: z.coerce.number().int().min(1).max(30).default(10),

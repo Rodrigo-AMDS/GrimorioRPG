@@ -108,6 +108,7 @@ enum FeatureCatalogKind {
 
 enum RuleEdition {
   DND_2024
+  DND_2014
 }
 
 enum RuleSourceKind {
@@ -328,6 +329,7 @@ model RuleClass {
   summary           String? @db.Text
   hitDie            Int
   subclassLevel     Int
+  specializationLabel String? @db.VarChar(120)
   spellcasting      SpellcastingProgression @default(NONE)
   castingAbility    String? @db.VarChar(30)
   source            RuleSource @relation(fields: [sourceId], references: [id])

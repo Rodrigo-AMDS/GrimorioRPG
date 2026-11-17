@@ -7,7 +7,20 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const kind = params.get("kind");
   const id = params.get("id");
-  const result = id && kind ? await getRuleDetail(kind, id) : await listRuleCatalog(kind);
-  if (id && kind && !result) return Response.json({ error: "Regra não encontrada." }, { status: 404 });
-  return Response.json(result);
+  try {
+    const result = id && kind ? await getRuleDetail(kind, id) : await listRuleCatalog(kind);
+    if (id && kind && !result) return Response.json({ error: "Regra não encontrada." }, { status: 404 });
+    return Response.json(result);
+  } catch (error) {
+    console.error("[rules-catalog] unavailable", {
+      kind,
+      hasId: Boolean(id),
+      code: error && typeof error === "object" && "code" in error ? error.code : undefined,
+      message: error instanceof Error ? error.message : "unknown",
+    });
+    return Response.json(
+      { error: "O catálogo de regras ainda não está disponível neste banco." },
+      { status: 503 },
+    );
+  }
 }

@@ -10,7 +10,10 @@
 - O schema Prisma versionado é ponto de partida. Não presumir que o banco remoto está sincronizado com ele.
 - Queries devem aplicar escopo de campanha e autorização. Preferir selecionar somente campos necessários, com joins ou consultas paralelas quando isso não enfraquecer a autorização.
 - Modelos do Arsenal são templates; itens no inventário são instâncias relacionadas ao personagem.
-- O catálogo de regras 2024 é global e versionado por edição/fonte; consulte `rules-catalog.md`. Referências opcionais em `Character` não substituem os campos textuais legados até uma etapa de migração revisada.
+- O catálogo de regras é global e versionado por edição/fonte; a criação e edição usam atualmente a edição D&D 5e 2014. Referências opcionais em `Character` não substituem os campos textuais legados até uma etapa de migração revisada.
+- A Etapa 2 grava as referências opcionais de `Character` somente após revalidar os IDs no catálogo e suas compatibilidades; escolhas de grupos ficam em `overrides.ruleChoices`. A migration `20261116_rules_catalog_2024` deve estar aplicada no ambiente antes de habilitar esse fluxo em produção.
+- Na inspeção somente leitura de 16/11/2026, o banco usado pela aplicação não possuía `public.rule_species`, as demais tabelas `rule_*`, as colunas de referência em `characters` nem `_prisma_migrations`. O endpoint trata essa divergência como indisponibilidade recuperável; a correção de infraestrutura exige backup, inspeção e aprovação explícita antes de aplicar DDL remoto.
+- A migration `20261116_rules_catalog_2014` adiciona a edição 2014 ao enum e o rótulo de especialização por classe; o seed cria espécies, ancestralidades/sub-raças, classes, subclasses, antecedentes e tendências sem aplicar benefícios mecânicos automaticamente.
 
 ## Processo de alteração
 

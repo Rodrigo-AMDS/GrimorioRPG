@@ -10,6 +10,42 @@
 - Concluídas: 32
 - Canceladas: 1
 
+<a id="per-059"></a>
+## [ ] PER-059 — Cadastro inteligente de identidade com catálogo 2014 — Etapa 2
+
+- **Status:** Em validação
+- **Origem:** correção solicitada pelo usuário em 16/11/2026, com confirmação posterior para usar o catálogo D&D 5e 2014.
+- **Objetivo:** substituir os campos estruturais livres da criação e edição por seletores baseados no catálogo persistido, mantendo compatibilidade com fichas legadas.
+- **Escopo:** catálogo de espécies, opções disponíveis, classes, subclasses disponíveis, antecedentes e tendências; referências opcionais em `Character`; validação servidor; escolhas estruturais em `overrides`; componentes compartilhados entre criação e edição; estados de carregamento, erro, foco e responsividade.
+- **Não inclui:** inventar conteúdo ausente do SRD, aplicar bônus/benefícios mecânicos, cálculo de progressão, multiclasse ou migração destrutiva de textos legados.
+- **Specs afetadas:** `spec/screens/character-sheet.md`, `spec/screens/adventurer-management.md`, `spec/system/database.md`, `spec/system/security-and-data.md`.
+- **Critérios de aceite:** criar e editar usando dados do banco; IDs incompatíveis são rejeitados no servidor; campos legados permanecem preservados quando não há correspondência; recarga mantém os valores; alterações de espécie/classe limpam referências dependentes; sem vazamento de segredos ou dados de outra campanha.
+- **Implementação:** `CharacterRuleSelectors` permanece compartilhado pela criação e edição; a API e a validação usam somente fontes `DND_2014`. A migration adiciona a edição 2014 e o rótulo de especialização por classe. O seed cria 9 espécies, 19 opções raciais, 12 classes, 40 subclasses, 13 antecedentes principais e 5 variantes oficiais; antecedentes possuem proficiências tipadas, ferramentas, idiomas, equipamentos, características em `RuleFeature.mechanics` e grupos de escolha. O campo de arquétipo narrativo/futuro foi removido da criação, edição e autosave sem apagar o valor legado já presente em `overrides`. A API captura falhas de infraestrutura, registra diagnóstico seguro e devolve 503; a UI mostra aviso discreto com `Tentar novamente`, preservando o formulário.
+- **Verificações:** seed idempotente executado no banco configurado, sem alteração de fichas existentes. Não foram executados testes automatizados ou manuais, conforme solicitado nesta complementação.
+- **Revisão lógica:** a API do catálogo exige sessão; o serviço revalida cada referência no servidor, confere opção→espécie, subclasse→classe/nível e grupos→origem, sem confiar nos selects. A edição mantém textos legados quando a referência é nula; mudanças de seleção enviam referências atuais e limpam dependências no componente. Benefícios mecânicos não são aplicados. A causa da mensagem original é a divergência entre o Prisma/código e o banco em execução: a consulta falha porque a migration `20261116_rules_catalog_2024` não foi aplicada. A correção de código torna essa indisponibilidade explícita e recuperável, mas não pode habilitar o catálogo antes da migration.
+- **Validação do usuário:** em validação após a revisão lógica. A migration e o seed 2014 foram aplicados no banco; homologação funcional manual permanece pendente.
+- **Refinamento:** os seletores foram agrupados em Origem racial, Classe e especialização e História e personalidade, com nível junto à identificação e família de origem junto ao histórico. O catálogo completo 2014 agora é carregado em consultas paralelas, cacheado no servidor por uma hora com tag `rules-catalog` e reutilizado para todas as escolhas dependentes; a troca de raça/classe não dispara novas requisições. A invalidação fica disponível por `invalidateRuleCatalogCache()`.
+- **Verificações do refinamento:** `npx tsc --noEmit` passou; `npm test -- --run` passou (12 arquivos, 33 testes); `git diff --check` passou. Não houve navegador, fluxo funcional, escrita de personagem ou alteração de registro.
+- **Correção de persistência/layout:** a limpeza de opções dependentes passou a aguardar o catálogo ser carregado, preservando IDs iniciais válidos durante a hidratação da ficha; mudanças explícitas de raça/classe e nível continuam revalidando incompatibilidades. A edição recebeu a mesma composição de grupos da criação e a coluna de atributos voltou a usar altura natural, sem esticar os cards para preencher a ficha.
+- **Verificações desta correção:** não executadas, conforme solicitação do usuário; nenhuma ficha ou registro foi alterado.
+- **Commit:** a definir após aceite.
+
+<a id="per-060"></a>
+## [ ] PER-060 — Excluir ficha com dependências e modal do design system
+
+- **Status:** Em validação
+- **Origem:** Etapa 2 solicitada pelo usuário em 16/11/2026.
+- **Objetivo:** tornar a exclusão transacional, efetiva e recuperável, preservando conta e vínculo do jogador.
+- **Escopo:** limpeza das dependências exclusivas da ficha, autorização existente, resposta de erro, atualização da listagem, bloqueio de duplicidade, modal destrutivo acessível e estados de foco/loading/erro.
+- **Não inclui:** exclusão de conta, catálogo global, vínculo de campanha ou histórico compartilhado.
+- **Specs afetadas:** `spec/screens/adventurer-management.md`, `spec/screens/character-sheet.md`, `spec/system/security-and-data.md`.
+- **Critérios de aceite:** confirmação executa exclusão no backend; falha mantém modal aberto; sucesso fecha modal e mostra a conta sem ficha; conta/vínculo permanecem; dependências da ficha não bloqueiam a transação; autorização entre campanhas é negada.
+- **Implementação:** a causa identificada foi o timeout padrão de 5 segundos do Prisma em uma transação que remove dependências da ficha; a operação excedia esse limite e sofria rollback. A transação agora usa `maxWait` e `timeout` de 20 segundos, mantendo a remoção explícita de attachments/instâncias e o desacoplamento de tokens. A rota registra `characterId`, `campaignId`, usuário, código Prisma, constraint, mensagem e stack sem retornar detalhes internos ao cliente. Nenhuma alteração visual foi feita nesta correção.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test -- --run` passou (12 arquivos, 32 testes); `git diff --check` passou com os avisos de conversão LF/CRLF existentes. A reprodução visual foi interrompida a pedido do usuário; não foi executada exclusão destrutiva no banco remoto nesta rodada. A consulta anterior de `prisma migrate status` não concluiu por erro do schema engine.
+- **Revisão lógica:** a rota exige sessão, campanha e permissão `manage`; o personagem é buscado por `characterId + campaignId`, impedindo exclusão cruzada. A transação amplia somente o tempo permitido, não desabilita FKs nem usa cascade indiscriminado. Conta, membership, catálogo e histórico de auditoria são preservados; falhas continuam em rollback e agora ficam diagnosticáveis nos logs. O cliente permanece responsável por bloquear duplicidade, fechar somente após sucesso e manter erro no modal.
+- **Validação do usuário:** pronta para executar os testes reais com personagem descartável quando o banco estiver disponível: ficha simples, ficha completa, preservação/recriação do jogador, recarga, autorização cruzada e ficha legada. Não marcar como concluída nem criar commit antes do aceite.
+- **Commit:** a definir após aceite.
+
 <a id="per-057"></a>
 ## [x] PER-057 — Fundação do catálogo estruturado de regras 2024 — Etapa 1A
 

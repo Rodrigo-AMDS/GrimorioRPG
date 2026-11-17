@@ -1,10 +1,10 @@
-# Catálogo de regras 2024
+# Catálogo de regras versionado
 
-> Estado: em implementação — Etapa 1 (`PER-057`).
+> Estado: catálogo 2014 ativo para criação/edição; catálogo 2024 preservado como fonte versionada anterior.
 
 ## Escopo
 
-O catálogo é global, versionado por edição e fonte, e não pertence a uma campanha. A implementação inicial usa a base aberta do SRD 5.2.1, sob CC-BY-4.0, com descrições resumidas e dados mecânicos estruturados. Conteúdo do Livro do Jogador 2024 que não estiver disponível em fonte aberta/licenciada permanece pendente e não é inventado.
+O catálogo é global, versionado por edição e fonte, e não pertence a uma campanha. A criação e edição usam a edição D&D 5e 2014, com descrições resumidas e dados mecânicos estruturados, enquanto registros 2024 permanecem preservados para compatibilidade histórica.
 
 ## Entidades
 
@@ -24,8 +24,8 @@ O endpoint `/api/rules-catalog` exige sessão e retorna somente dados globais do
 
 ## Fontes e limitações
 
-Fonte da primeira carga: [SRD v5.2.1](https://www.dndbeyond.com/srd), disponibilizado sob Creative Commons Attribution 4.0 International. O SRD não replica todo o conteúdo dos livros-base; por isso a seed inicial cobre somente espécies, classes, antecedentes e regras abertas registradas no código. Subclasses, características detalhadas, equipamento inicial e listas de magia devem ser adicionados em incrementos com fonte autorizada.
+Fonte do catálogo ativo: Livro do Jogador de D&D 5e 2014, conforme referência autorizada do projeto. Os antecedentes principais e suas variantes oficiais são registrados sem copiar textos proprietários integralmente; proficiências, equipamentos, idiomas, características e escolhas ficam em dados estruturados para futura automação.
 
 ## Migration
 
-`prisma/migrations/20261116_rules_catalog_2024/migration.sql` é versionada, mas não foi aplicada ao banco configurado. Antes de qualquer DDL remoto é obrigatório inspecionar o schema real, obter backup e receber aprovação explícita conforme `AGENTS.md`.
+As migrations `20261116_rules_catalog_2024` e `20261116_rules_catalog_2014` estão versionadas e aplicadas no banco configurado. A complementação de antecedentes reutiliza as tabelas existentes e exige apenas a execução idempotente do seed 2014.

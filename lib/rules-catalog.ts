@@ -1,27 +1,41 @@
 import { prisma } from "@/lib/prisma";
+import { revalidateTag, unstable_cache } from "next/cache";
 
 const sourceSelect = { id: true, edition: true, kind: true, name: true, referenceUrl: true, attribution: true } as const;
+const edition = "DND_2014" as const;
+const sourceWhere = { source: { edition } };
+
+const loadRuleCatalog = unstable_cache(
+  async () => {
+    const source = { select: sourceSelect };
+    const [species, classes, backgrounds, alignments, proficiencies] = await Promise.all([
+      prisma.ruleSpecies.findMany({ where: sourceWhere, include: { options: true, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
+      prisma.ruleClass.findMany({ where: sourceWhere, include: { subclasses: true, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
+      prisma.ruleBackground.findMany({ where: sourceWhere, include: { proficiencies: { include: { proficiency: true } }, features: { include: { feature: true } }, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
+      prisma.ruleAlignment.findMany({ where: sourceWhere, include: { source }, orderBy: { name: "asc" } }),
+      prisma.ruleProficiency.findMany({ where: sourceWhere, include: { source }, orderBy: [{ kind: "asc" }, { name: "asc" }] }),
+    ]);
+    return { species, classes, backgrounds, alignments, proficiencies };
+  },
+  ["rules-catalog-2014"],
+  { revalidate: 3600, tags: ["rules-catalog"] },
+);
+
+export function invalidateRuleCatalogCache() {
+  revalidateTag("rules-catalog", "max");
+}
 
 export async function listRuleCatalog(kind: string | null) {
-  const source = { select: sourceSelect };
-  if (kind === "species") return prisma.ruleSpecies.findMany({ include: { options: true, source }, orderBy: { name: "asc" } });
-  if (kind === "classes") return prisma.ruleClass.findMany({ include: { subclasses: true, source }, orderBy: { name: "asc" } });
-  if (kind === "backgrounds") return prisma.ruleBackground.findMany({ include: { source }, orderBy: { name: "asc" } });
-  if (kind === "alignments") return prisma.ruleAlignment.findMany({ include: { source }, orderBy: { name: "asc" } });
-  if (kind === "proficiencies") return prisma.ruleProficiency.findMany({ include: { source }, orderBy: [{ kind: "asc" }, { name: "asc" }] });
-  return {
-    species: await prisma.ruleSpecies.findMany({ select: { id: true, name: true, source: { select: sourceSelect } }, orderBy: { name: "asc" } }),
-    classes: await prisma.ruleClass.findMany({ select: { id: true, name: true, hitDie: true, subclassLevel: true, spellcasting: true, castingAbility: true, source: { select: sourceSelect } }, orderBy: { name: "asc" } }),
-    backgrounds: await prisma.ruleBackground.findMany({ select: { id: true, name: true, source: { select: sourceSelect } }, orderBy: { name: "asc" } }),
-    alignments: await prisma.ruleAlignment.findMany({ select: { id: true, name: true, source: { select: sourceSelect } }, orderBy: { name: "asc" } }),
-  };
+  const catalog = await loadRuleCatalog();
+  if (kind === "species" || kind === "classes" || kind === "backgrounds" || kind === "alignments" || kind === "proficiencies") return catalog[kind];
+  return catalog;
 }
 
 export async function getRuleDetail(kind: string, id: string) {
-  const source = { select: sourceSelect } as const;
-  if (kind === "species") return prisma.ruleSpecies.findUnique({ where: { id }, include: { options: { include: { features: { include: { feature: true } } } }, features: { include: { feature: true } }, source } });
-  if (kind === "class") return prisma.ruleClass.findUnique({ where: { id }, include: { subclasses: true, features: { include: { feature: true } }, progressions: { orderBy: { level: "asc" } }, spellSlotProgressions: true, spellcastingProfiles: true, choiceGroups: { include: { options: true } }, source } });
-  if (kind === "background") return prisma.ruleBackground.findUnique({ where: { id }, include: { proficiencies: { include: { proficiency: true } }, features: { include: { feature: true } }, choiceGroups: { include: { options: true } }, source } });
-  if (kind === "alignment") return prisma.ruleAlignment.findUnique({ where: { id }, include: { source } });
+  const catalog = await loadRuleCatalog();
+  if (kind === "species") return catalog.species.find((item) => item.id === id) || null;
+  if (kind === "class") return catalog.classes.find((item) => item.id === id) || null;
+  if (kind === "background") return catalog.backgrounds.find((item) => item.id === id) || null;
+  if (kind === "alignment") return catalog.alignments.find((item) => item.id === id) || null;
   return null;
 }
