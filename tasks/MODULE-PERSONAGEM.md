@@ -10,7 +10,39 @@
 - Concluídas: 33
 - Canceladas: 1
 
+<a id="per-073"></a>
+
+## [ ] PER-073 — Correções e refinamento da ficha de personagem
+
+- **Status:** Em validação
+- **Origem:** solicitação de correções de perícias, identidade e vitalidade recebida em 18/11/2026.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** alinhar os modificadores e a identidade ao estado persistido, substituir ações expansíveis de vitalidade por modais compactos e preservar as regras de dano, cura, PV temporários e descansos de D&D 5e 2014.
+- **Escopo:** fonte única para modificadores, hidratação resiliente de classe/subclasse, modais de dano/cura/PV temporários/descansos, persistência via autosave ou operação autorizada, mensagens de erro contextualizadas e testes de regras.
+- **Não inclui:** seleção automática de perícias ou decisões do jogador, migração/DDL, alteração de regras de combate não implementadas ou conteúdo proprietário de D&D.
+- **Critérios de aceite:** as 18 perícias usam atributo efetivo e proficiência sem duplicidade; classe/subclasse persistidas sobrevivem à recarga; confirmação/cancelamento dos modais respeita limites e não duplica operações; descanso curto aceita zero dados e rolagens por dado; descanso longo mantém confirmação simples e recuperação transacional.
+- **Implementação:** a normalização de perícias agora usa somente `bonusAdjustment` explicitamente persistido como ajuste manual; o campo legado `bonus` deixa de reaplicar valores derivados/raciais. O nível foi incluído no contrato interno da normalização. O seletor de classe/subclasse reconcilia IDs legados e nomes persistidos após o catálogo assíncrono carregar, sem limpar escolhas válidas durante a hidratação. As ações de Vitalidade passaram a usar camada modal compacta, com prévia de dano/cura, escolha manter/substituir PV temporários, controles de dados e resultados individuais no descanso curto, confirmação mínima no descanso longo e bloqueio contra clique duplicado. Operações locais disparam o autosave existente; o descanso longo continua usando a rota autorizada e transacional.
+- **Correção desta validação:** a persistência das ações de dano, cura e PV temporários foi retirada do autosave geral e movida para `/api/character-vitality`, com autorização de campanha, cálculo no servidor e transação por operação. O descanso curto mantém cada rolagem física em estado provisório, limpa o campo após `Gastar dado` e só persiste cura, dados consumidos e recursos elegíveis em uma transação ao `Concluir descanso`; também permite concluir sem dados. Os modais reutilizam `personal-feature-modal-backdrop` e `personal-feature-detail-modal`, incluindo cabeçalho, fechamento, rodapé, stepper próprio e remoção das setas nativas.
+- **Causa raiz adicional identificada:** a ficha real da Blanca persistia `classRuleId: "cleric"`, enquanto o catálogo 2014 usa `2014-cleric`. O cabeçalho lia `className: "Clérigo"`, mas o autosave reenviava o identificador legado e `validateCharacterRuleRefs` rejeitava toda a transação como regra inválida; por isso uma simples alteração em salvaguarda/perícia mostrava erro genérico. O formulário também enviava dois `sheetJson` distintos (Condição e Equipamento); `Object.fromEntries` mantinha apenas o último, criando payload incompleto ou sobrescrito. O servidor agora canonicaliza IDs legados antes de validar/persistir, preserva IDs canônicos no banco e o shell separa os JSONs duplicados antes do autosave, que também mescla o estado existente e registra o motivo real nos logs.
+- **Novo ajuste de persistência:** a evidência do banco confirmou que a operação de Blanca era gravada, mas uma requisição de autosave iniciada antes podia responder depois com snapshot/referências antigas e reativar o erro visual. Operações de vitalidade e descanso agora invalidam respostas de autosave concorrentes; o autosave é pausado durante a operação, preserva os campos operacionais e retoma somente gravações posteriores. O descanso curto mantém rolagens e recuperação em estado provisório até `Concluir descanso`; a rota grava PV, dados de vida e recursos elegíveis em uma única transação.
+- **Correção da proficiência de salvaguarda:** o checkbox alterava o estado React, mas o listener do formulário serializava o `sheetJson` antes da nova renderização; por isso o bônus mudava na tela e o banco recebia o payload anterior. `set`/`setSkill` agora notificam o shell após a atualização, preservando também ajustes manuais. O seletor de classe/subclasse envia os IDs canônicos das opções selecionadas, mesmo quando a ficha legada mantém `cleric` no banco; a validação do servidor continua ativa e canonicaliza as referências antes de persistir.
+- **Causa raiz comprovada em reprodução:** o banco do catálogo tinha somente `barbarian` e `bard`; Blanca mantinha `classRuleId: "cleric"` e `subclassRuleId: "2014-cleric-life"`. Como a classe não estava no catálogo carregado, o efeito do seletor considerava a lista de subclasses vazia e limpava `subclassRuleId` no payload. O autosave então detectava mudança estrutural e chamava `updateCharacter`; `validateCharacterRuleRefs` não encontrava `cleric` e lançava `INVALID_CLASS_RULE`, convertido na mensagem de sincronização. A alteração visual não era persistida. A hidratação agora preserva referências quando a origem correspondente não está disponível, e mudanças de estado/base/overrides sem alteração estrutural usam `updateCharacterState`, sem deixar de validar mudanças estruturais reais.
+- **Causa raiz comprovada do cálculo duplicado:** `Character.baseStats` da Blanca já persistia os valores efetivos (Força 15 e Carisma 13), mas `lib/rule-automation.ts` somava novamente `speciesOption.mechanics.abilityBonuses`. Isso produzia Força 17/Carisma 14 nos derivados e explicava Atletismo +3 e as perícias de Carisma +2. A criação agora aplica bônus de origem uma única vez aos valores brutos; a automação, vitalidade, descanso e conjuração usam somente os atributos efetivos persistidos.
+- **Evidência funcional:** na ficha existente da Blanca, Inteligência foi marcada (`-1 → +1`), persistiu no banco e permaneceu após recarga; depois foi desmarcada, persistiu como `proficient: false` e permaneceu `-1` após nova recarga. O seletor passou a exibir `Clérigo` como referência legada, sem criar registro ou alterar a ficha.
+- **Revisão lógica:** dano é aplicado primeiro aos PV temporários e limita PV atuais a zero; cura limita ao máximo; PV temporários não são somados e a decisão de substituir/manter só aparece quando já existe reserva; descanso curto aceita zero dados, mantém rolagens provisórias, aplica `max(0, rolagem + Constituição)` por dado e persiste cura, dados e recursos elegíveis em uma transação; descanso longo não expõe detalhes técnicos e conserva sua recuperação no servidor. Cancelar o descanso curto descarta as rolagens sem escrita. O autosave preserva PV/dados operacionais para impedir reversão por snapshot antigo. O botão de confirmação fica bloqueado durante a execução. Nenhuma DDL, migration, `db push`, reset, DROP, TRUNCATE ou escrita remota foi executada.
+- **Verificações:** `npm test -- --run` passou (12 arquivos, 38 testes); `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `git diff --check` passou, com avisos preexistentes de conversão LF/CRLF. Não foi executada homologação autenticada no navegador nem foram alterados dados do banco remoto.
+- **Limitações:** a validação visual/autenticada ainda depende de login manual no navegador; multiclasse continua limitada ao dado de vida único persistido na ficha. Regras especiais de morte instantânea, resistência/vulnerabilidade e recuperação excepcional continuam fora do fluxo já implementado.
+- **Verificações desta correção:** adicionados testes unitários para atributos efetivos, aplicação única de bônus de origem, perícias e testes de resistência; a validação autenticada da Blanca deve confirmar as 18 perícias, seis salvaguardas e a permanência dos valores após recarga.
+- **Evidência funcional desta correção:** com login de teste na ficha existente da Blanca, a aba Condição exibiu Atletismo `+2`, Atuação/Enganação/Intimidação/Persuasão `+1`, os seis testes de resistência coerentes com Força 15, Destreza 10, Constituição 14, Inteligência 8, Sabedoria 15 e Carisma 13, além de CA 10, iniciativa `+0`, percepção passiva 12 e PV 5/10. A página foi recarregada e os valores permaneceram iguais; nenhuma ficha foi criada, excluída ou migrada.
+- **Resultado das verificações:** `npm test -- --run` passou (13 arquivos, 41 testes); `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `git diff --check` passou com avisos preexistentes de conversão LF/CRLF. O teste autenticado cobriu a ficha existente da Blanca; não havia outra ficha persistida disponível no banco para uma segunda raça/classe/nível, então os casos de modificadores ímpares/pares, negativos, proficiência e especialização foram cobertos pelos testes unitários.
+- **Correção da contagem de magias preparadas:** a alteração de preparação atualizava a atribuição e a listagem, mas não recalculava o estado `summary` em memória; por isso o contador podia permanecer em `0/3` até uma nova carga. A contagem agora é centralizada em `lib/spell-preparation.ts`, deduplica atribuições por entrada, separa truques de magias de círculo e mantém magias automáticas `alwaysPrepared` fora do limite selecionado. Preparar, despreparar, adicionar e remover uma magia atualizam o resumo imediatamente e reconciliam com o backend.
+- **Evidência funcional desta correção:** na ficha real da Blanca, Palavra Curativa apareceu como preparada e o resumo mostrou `Preparadas 1/3`, com `Sempre preparadas 2`. Uma magia temporária preparada elevou o contador para `2/3`; ao desprepará-la, voltou para `1/3`; após recarregar, `1/3` permaneceu. A magia temporária foi removida ao final, preservando os dados originais da ficha.
+- **Verificações desta correção:** `npm test -- --run` passou (14 arquivos, 44 testes); `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `git diff --check` passou com os avisos preexistentes de LF/CRLF. Classes com modo conhecido continuam sem limite de preparadas, enquanto o limite de clérigo continua vindo do perfil de conjuração e do modificador de Sabedoria, sem fórmula fixa específica da Blanca.
+- **Fluxo para validação:** conferir a ficha da Blanca e outra ficha com proficiência/especialização; recarregar Identidade; testar cada ação da Vitalidade confirmando e cancelando; validar descanso curto com zero/um dado e descanso longo; recarregar após cada operação.
+- **Commit:** a definir após aceite.
+
 <a id="per-072"></a>
+
 ## [x] PER-072 — Uso operacional de magias e características 2014
 
 - **Status:** Concluída
@@ -34,6 +66,7 @@
 - **Commit:** `feat(personagem): corrige consumo e persistência de recursos`.
 
 <a id="per-071"></a>
+
 ## [ ] PER-071 — Persistência de alterações manuais da Condição
 
 - **Status:** Em validação
@@ -43,6 +76,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-070"></a>
+
 ## [ ] PER-070 — Aplicação das proficiências estruturais na Condição
 
 - **Status:** Em validação
@@ -53,6 +87,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-069"></a>
+
 ## [ ] PER-069 — Correção da derivação de proficiências de armaduras
 
 - **Status:** Em validação
@@ -61,6 +96,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-068"></a>
+
 ## [ ] PER-068 — Correção das concessões obrigatórias da ficha 2014
 
 - **Status:** Em validação
@@ -69,6 +105,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-067"></a>
+
 ## [ ] PER-067 — Correção das automatizações da ficha 2014
 
 - **Status:** Em validação
@@ -78,6 +115,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-066"></a>
+
 ## [ ] PER-066 — Refinamento da interface de Habilidades e Magia
 
 - **Status:** Em validação
@@ -86,6 +124,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-065"></a>
+
 ## [ ] PER-065 — Ajuste final dos cabeçalhos e alcance dos modais
 
 - **Status:** Em validação
@@ -94,6 +133,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-064"></a>
+
 ## [ ] PER-064 — Refinar apresentação e detalhamento mecânico
 
 - **Status:** Em validação
@@ -104,6 +144,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-063"></a>
+
 ## [ ] PER-063 — Correção da listagem e detalhamento das habilidades
 
 - **Status:** Em validação
@@ -115,6 +156,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-062"></a>
+
 ## [ ] PER-062 — Refinar automatização e organização das habilidades 2014
 
 - **Status:** Em validação
@@ -126,6 +168,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-061"></a>
+
 ## [ ] PER-061 — Automatização das regras 2014 na ficha
 
 - **Status:** Em validação
@@ -140,6 +183,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-059"></a>
+
 ## [ ] PER-059 — Cadastro inteligente de identidade com catálogo 2014 — Etapa 2
 
 - **Status:** Em validação
@@ -160,6 +204,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-060"></a>
+
 ## [ ] PER-060 — Excluir ficha com dependências e modal do design system
 
 - **Status:** Em validação
@@ -176,6 +221,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-057"></a>
+
 ## [x] PER-057 — Fundação do catálogo estruturado de regras 2024 — Etapa 1A
 
 - **Status:** Concluída
@@ -194,6 +240,7 @@
 - **Commit:** `feat(rules): add 2024 catalog foundation`.
 
 <a id="per-058"></a>
+
 ## [ ] PER-058 — Expandir conteúdo autorizado do catálogo 2024 — Etapa 1B
 
 - **Status:** Planejada
@@ -204,6 +251,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-056"></a>
+
 ## [x] PER-056 — Refinar visual da criação de personagem
 
 - **Status:** Concluída
@@ -219,6 +267,7 @@
 - **Commit:** `35d2199` — `fix(personagem): refina criação de ficha`.
 
 <a id="per-055"></a>
+
 ## [ ] PER-055 — Corrigir persistência, reatividade e cálculos na criação de ficha
 
 - **Status:** Em validação
@@ -236,6 +285,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-054"></a>
+
 ## [ ] PER-054 — Consolidar criação de ficha no editor completo
 
 - **Status:** Em validação
@@ -253,6 +303,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-053"></a>
+
 ## [ ] PER-053 — Refinar visual do modal de vinculação de aventureiros
 
 - **Status:** Em validação
@@ -268,6 +319,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-052"></a>
+
 ## [ ] PER-052 — Corrigir cadastro, vinculação e exclusão de aventureiros
 
 - **Status:** Em validação
@@ -286,6 +338,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-051"></a>
+
 ## [ ] PER-051 — Descanso longo integrado ao motor de conjuração
 
 - **Status:** Em validação
@@ -301,6 +354,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-050"></a>
+
 ## [ ] PER-050 — Motor de conjuração da ficha
 
 - **Status:** Em validação
@@ -317,6 +371,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-049"></a>
+
 ## [x] PER-049 — Correções de homologação de Habilidades & Magia
 
 - **Status:** Concluída
@@ -331,6 +386,7 @@
 - **Commit:** pendente neste item.
 
 <a id="per-048"></a>
+
 ## [ ] PER-048 — Cadastro, edição e integridade de Habilidades & Magia
 
 - **Status:** Em validação
@@ -347,6 +403,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-047"></a>
+
 ## [ ] PER-047 — Redesign da aba Habilidades & Magia
 
 - **Status:** Em validação
@@ -364,6 +421,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-046"></a>
+
 ## [ ] PER-046 — Preparação de dados para auditoria de Habilidades & Magia
 
 - **Status:** Em validação
@@ -381,6 +439,7 @@
 - **Commit:** não criar antes do aceite do usuário.
 
 <a id="per-045"></a>
+
 ## [x] PER-045 — Correção definitiva do layout dos slots de equipamento
 
 - **Status:** Concluída
@@ -397,6 +456,7 @@
 - **Commit:** será registrado nesta etapa após o aceite.
 
 <a id="per-044"></a>
+
 ## [ ] PER-044 — Finalização da aba Equipamento
 
 - **Status:** Em validação
@@ -413,6 +473,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-043"></a>
+
 ## [ ] PER-043 — Correções pontuais de CSS e encerramento da aba Equipamento
 
 - **Status:** Em validação
@@ -429,6 +490,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-041"></a>
+
 ## [ ] PER-041 — Refinamento final de UX e consistência do Equipamento
 
 - **Status:** Em validação
@@ -445,6 +507,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-042"></a>
+
 ## [ ] PER-042 — Polimento e homologação final da aba Equipamento
 
 - **Status:** Em validação
@@ -460,6 +523,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-040"></a>
+
 ## [ ] PER-040 — Correções finais de interação da aba Equipamento
 
 - **Status:** Em validação
@@ -477,6 +541,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-039"></a>
+
 ## [ ] PER-039 — Integridade do inventário, empunhadura e interações
 
 - **Status:** Em validação
@@ -494,6 +559,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-038"></a>
+
 ## [ ] PER-038 — Refinar Arsenal e consistência dos equipamentos
 
 - **Status:** Em validação
@@ -511,6 +577,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-037"></a>
+
 ## [ ] PER-037 — Refinar interações de equipamento
 
 - **Status:** Em validação
@@ -528,6 +595,7 @@
 - **Commit:** não criar nesta etapa, conforme solicitação.
 
 <a id="per-036"></a>
+
 ## [ ] PER-036 — Refinar a aba Equipamento
 
 - **Status:** Em validação
@@ -548,6 +616,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-001"></a>
+
 ## [x] PER-001 — Feedback imediato de equipamento
 
 - **Status:** Concluída
@@ -557,6 +626,7 @@
 - **Commit:** `docs: record character equipment task` (`48093a9`) — registro retroativo; código já fazia parte do baseline importado.
 
 <a id="per-002"></a>
+
 ## [x] PER-002 — Abertura progressiva da ficha
 
 - **Status:** Concluída
@@ -567,6 +637,7 @@
 - **Commit:** `perf(personagem): agiliza abertura da ficha` (`144a8f3`).
 
 <a id="per-003"></a>
+
 ## [x] PER-003 — Alinhar o retrato da Identidade
 
 - **Status:** Concluída
@@ -584,6 +655,7 @@
 - **Commit:** `fix(personagem): alinha retrato da identidade` (a criar).
 
 <a id="per-004"></a>
+
 ## [x] PER-004 — Estruturar a aba Condição
 
 - **Status:** Concluída
@@ -599,6 +671,7 @@
 - **Commit:** `feat(personagem): estrutura aba condição` (a criar).
 
 <a id="per-005"></a>
+
 ## [x] PER-005 — Organizar conjuntos de mãos
 
 - **Status:** Concluída
@@ -613,6 +686,7 @@
 - **Commit:** `feat(personagem): organiza conjuntos de mãos` (a criar).
 
 <a id="per-006"></a>
+
 ## [x] PER-006 — Buscar e filtrar a mochila
 
 - **Status:** Concluída
@@ -627,6 +701,7 @@
 - **Commit:** `feat(personagem): busca e filtra mochila` (a criar).
 
 <a id="per-007"></a>
+
 ## [x] PER-007 — Salvamento automático da ficha
 
 - **Status:** Concluída
@@ -643,6 +718,7 @@
 - **Commit:** `feat(personagem): salva ficha automaticamente` (a criar).
 
 <a id="per-008"></a>
+
 ## [x] PER-008 — Habilidades, magias e recursos pessoais
 
 - **Status:** Concluída
@@ -661,6 +737,7 @@
 - **Commit:** `feat(personagem): cria habilidades pessoais` (a criar).
 
 <a id="per-009"></a>
+
 ## [x] PER-009 — Investigar e acelerar a imagem da Identidade
 
 - **Status:** Concluída
@@ -676,6 +753,7 @@
 - **Commit:** `ec94ff7 perf(personagem): conclude identity image investigation`.
 
 <a id="per-010"></a>
+
 ## [x] PER-010 — Substituir símbolos desenhados por ícones reais no equipamento
 
 - **Status:** Concluída
@@ -693,6 +771,7 @@
 - **Commit:** `7a92a97 feat(personagem): replace equipment slot symbols with icons`.
 
 <a id="per-011"></a>
+
 ## [x] PER-011 — Carga e capacidade de peso do inventário
 
 - **Status:** Concluída
@@ -711,6 +790,7 @@
 - **Commit:** `2ccb88a feat(personagem): add inventory carrying capacity`.
 
 <a id="per-012"></a>
+
 ## [x] PER-012 — Acelerar carregamento do retrato da Identidade
 
 - **Status:** Concluída
@@ -727,6 +807,7 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-013"></a>
+
 ## [x] PER-013 — Remover contagem fracionada da mochila
 
 - **Status:** Concluída
@@ -741,6 +822,7 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-014"></a>
+
 ## [x] PER-014 — Definir peso dos itens na tela de Equipamento
 
 - **Status:** Concluída
@@ -757,6 +839,7 @@
 - **Commit:** a definir após staging da entrega.
 
 <a id="per-015"></a>
+
 ## [x] PER-015 — Ampliar quadrados dos slots de mãos
 
 - **Status:** Concluída
@@ -772,6 +855,7 @@
 - **Commit:** `fix(personagem): amplia slots de mãos`.
 
 <a id="per-016"></a>
+
 ## [x] PER-016 — Remover edição de peso da tela do personagem
 
 - **Status:** Concluída
@@ -786,6 +870,7 @@
 - **Commit:** `fix(personagem): remove edição de peso da ficha`.
 
 <a id="per-017"></a>
+
 ## [x] PER-017 — Compactar e reorganizar a aba Identidade
 
 - **Status:** Concluída
@@ -803,6 +888,7 @@
 - **Commit:** `feat(personagem): compacta aba identidade`.
 
 <a id="per-018"></a>
+
 ## [x] PER-018 — Validar e corrigir vinculação da Identidade (TASK-015 V2)
 
 - **Status:** Concluída
@@ -822,6 +908,7 @@
 - **Commit:** `test(personagem): validate identity field bindings`.
 
 <a id="per-019"></a>
+
 ## [x] PER-019 — Refinar a apresentação do retrato (TASK-016 V2)
 
 - **Status:** Concluída
@@ -840,6 +927,7 @@
 - **Commit:** `feat(personagem): refina apresentação do retrato`.
 
 <a id="per-020"></a>
+
 ## [x] PER-020 — Refinar cards de atributos (TASK-017 V2)
 
 - **Status:** Concluída
@@ -858,6 +946,7 @@
 - **Commit:** `feat(personagem): refina cards de atributos`.
 
 <a id="per-021"></a>
+
 ## [x] PER-021 — Substituir mensagem permanente de salvamento (TASK-018 V2)
 
 - **Status:** Concluída
@@ -876,6 +965,7 @@
 - **Commit:** `fix(personagem): torna feedback de salvamento transitório`.
 
 <a id="per-022"></a>
+
 ## [ ] PER-022 — Tornar explícita a ação principal do cabeçalho (TASK-019 V2)
 
 - **Status:** Cancelada
@@ -890,6 +980,7 @@
 - **Commit:** não aplicável.
 
 <a id="per-023"></a>
+
 ## [x] PER-023 — Refinar distribuição dos campos (TASK-021 V2)
 
 - **Status:** Concluída
@@ -908,6 +999,7 @@
 - **Commit:** `refactor(personagem): distribui campos da identidade`.
 
 <a id="per-024"></a>
+
 ## [x] PER-024 — Refinar superfícies e bordas (TASK-022 V2)
 
 - **Status:** Concluída
@@ -925,6 +1017,7 @@
 - **Commit:** `style(personagem): integra superfícies da ficha`.
 
 <a id="per-025"></a>
+
 ## [x] PER-025 — Refinar navegação por abas (TASK-023 V2)
 
 - **Status:** Concluída
@@ -942,6 +1035,7 @@
 - **Commit:** `style(personagem): refina navegação por abas`.
 
 <a id="per-026"></a>
+
 ## [x] PER-026 — Validar resultado e executar regressão da ficha (TASK-024 V2)
 
 - **Status:** Concluída
@@ -960,6 +1054,7 @@
 - **Commit:** `test(personagem): conclui regressão da ficha`.
 
 <a id="per-027"></a>
+
 ## [x] PER-027 — Padronizar componentes reutilizáveis (TASK-012 do backlog)
 
 - **Status:** Concluída
@@ -978,6 +1073,7 @@
 - **Commit:** `refactor(personagem): padroniza componentes reutilizáveis`.
 
 <a id="per-028"></a>
+
 ## [x] PER-028 — Corrigir alinhamento do campo Nível
 
 - **Status:** Concluída
@@ -995,6 +1091,7 @@
 - **Commit:** `fix(personagem): corrige nivel e cards de atributos`.
 
 <a id="per-029"></a>
+
 ## [x] PER-029 — Refinar composição dos cards de atributos
 
 - **Status:** Concluída
@@ -1012,9 +1109,10 @@
 - **Commit:** `fix(personagem): corrige nivel e cards de atributos`.
 
 <a id="per-030"></a>
+
 ## [ ] PER-030 — Refinar indicador da aba selecionada
 
-- **Status:** Em andamento
+- **Status:** Em validação
 - **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
 - **Specs afetadas:** `spec/screens/character-sheet.md`.
 - **Objetivo:** tornar o indicador ativo das quatro abas discreto, consistente e identificável por uma única linha dourada fina.
@@ -1028,6 +1126,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-035"></a>
+
 ## [x] PER-035 — Finalização definitiva da aba Condição
 
 - **Status:** Concluída
@@ -1050,6 +1149,7 @@
 - **Commit:** `619ff68 feat(personagem): encerrar aba condição`.
 
 <a id="per-034"></a>
+
 ## [ ] PER-034 — Finalização e refinamento da aba Condição
 
 - **Status:** Em validação
@@ -1071,6 +1171,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-033"></a>
+
 ## [ ] PER-033 — Reestruturação completa e integrada da aba Condição
 
 - **Status:** Em validação
@@ -1101,6 +1202,7 @@
 - **Commit:** a definir após aceite.
 
 <a id="per-031"></a>
+
 ## [ ] PER-031 — Reestruturar funcionalmente a aba Condição
 
 - **Status:** Em validação
@@ -1129,6 +1231,7 @@
 - **Commit:** `feat(personagem): reestrutura aba condição`.
 
 <a id="per-032"></a>
+
 ## [ ] PER-032 — Refinar visual e funcionalmente a aba Condição
 
 - **Status:** Em validação
