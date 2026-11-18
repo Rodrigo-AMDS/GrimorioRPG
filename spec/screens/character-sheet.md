@@ -143,6 +143,30 @@ Quando uma ficha legada não possui referência de catálogo, o seletor inicia v
 | 2026-10-16 | PER-001 | Atualização otimista, fechamento do cartão, aviso de resultado e prefetch da ficha. |
 | 2026-10-16 | Tasks de evolução da ficha | Direção de produto registrada; nenhuma implementação realizada. |
 | 2026-11-12 | PER-018 | Contrato de vinculação da Identidade validado contra dados reais do Krev Zektra e coberto por teste de schema; nenhuma correção de dado foi necessária. |
+### Automatização mecânica do catálogo 2014
+
+A ficha deriva as métricas de Condição e o resumo de conjuração a partir das referências `Character` e dos relacionamentos do catálogo D&D 5e 2014. Valores operacionais persistidos em `overrides` têm precedência e não são reinicializados durante consultas, recargas ou mudanças de catálogo. Características concedidas por raça, opção racial, classe, subclasse e antecedente são apresentadas em uma região distinta das habilidades manuais, sem duplicação persistida. A criação inicializa espaços de magia somente quando a ficha é criada; fichas existentes preservam seus recursos e estados atuais. Escolhas obrigatórias, PV de níveis superiores sem valor persistido, listas de magias e equipamentos dependentes de escolha permanecem pendentes até que os registros correspondentes existam no catálogo e haja autorização do usuário.
+
+O refinamento aplica proficiências estruturais na aba Condição a partir das características de classe/subclasse, mantém a CA derivada como fonte compartilhada entre Condição e Equipamento e coloca características utilizáveis na listagem principal de Habilidades, mantendo a origem apenas como informação secundária. Grupos de escolhas persistidos no catálogo representam os dois idiomas do Acólito e as duas perícias de classe do Clérigo; escolhas continuam pertencendo ao jogador/mestre e não são preenchidas automaticamente.
+
+A listagem classifica características estruturais fora de Habilidades, enquanto características utilizáveis e magias concedidas são filtradas como Habilidades, Truques ou Magias. Entradas automáticas usam o mesmo padrão visual das entradas manuais e abrem um modal com origem, nível, ativação e propriedades mecânicas relevantes. A Arma de Sopro combina o registro da ancestralidade com os atributos e o nível do personagem; magias do Domínio da Vida são identificadas como sempre preparadas quando o catálogo as fornece.
+
+Os cards da listagem permanecem compactos e não exibem descrições longas. O detalhamento converte durações de combate para rodadas na apresentação, traduz componentes e identificadores mecânicos para português, converte distâncias do catálogo sem alterar os valores internos e distingue círculo da magia de nível de aquisição.
+
+Os cabeçalhos dos modais exibem somente a categoria e o nome da entrada. A edição da regra permanece disponível no catálogo e não é apresentada como texto adicional no cabeçalho.
+
+Na aba Habilidades & magia, o cabeçalho mantém apenas a ação `+ Adicionar`. As categorias do controle segmentado são derivadas da coleção completa de registros da ficha, independentemente da pesquisa ou categoria selecionada; a listagem é a única parte filtrada. O controle permanece compacto e alinhado à pesquisa, e os grupos e entradas utilizam chevrons visuais para indicar expansão e abertura dos detalhes.
+
+A automação de regras 2014 mantém atributos base separados dos atributos finais derivados do catálogo. Proficiências fixas são resolvidas por origem e identificador, escolhas persistidas não são preenchidas aleatoriamente e concessões duplicadas são consolidadas. O resumo de conjuração separa truques permitidos, preparadas selecionadas, limite normal, magias sempre preparadas e espaços persistidos.
+
+A aba Identidade não exibe uma seção própria para escolhas de perícias, idiomas, ferramentas, truques ou magias. Essas decisões permanecem manuais nas funcionalidades existentes da ficha; somente concessões obrigatórias são derivadas automaticamente, e estados antigos não podem remover uma proficiência obrigatória.
+
+Proficiências estruturais são derivadas tanto das características da classe quanto das características da subclasse. Elas são incorporadas às listas exibidas na Condição, enquanto características estruturais continuam fora da listagem de Habilidades.
+
+A Condição reaplica a normalização quando a automação estrutural é disponibilizada, sem substituir o estado manual atual. Assim, concessões obrigatórias de subclasse permanecem visíveis mesmo quando a ficha já possuía uma lista persistida anterior.
+
+Adições e remoções manuais realizadas pelos botões de tags também acionam o autosave depois que o estado da ficha foi atualizado, garantindo que as proficiências manuais sobrevivam à recarga sem serem confundidas com concessões automáticas.
+
 ### Etapa 3 — Motor de conjuração
 
 A aba Habilidades & magia preserva o resumo aprovado e passa a carregar seu estado de conjuração do servidor. O Mestre pode alternar círculos de espaços, abrir `Conjurar` em truques e magias, selecionar espaço superior, confirmar ritual e encerrar concentração. A ficha renderiza a concentração ativa de forma discreta e mantém os valores após recarga.

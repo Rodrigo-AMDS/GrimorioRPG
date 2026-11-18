@@ -9,7 +9,7 @@ const tabs = [
   ["features", "04", "Habilidades"]
 ] as const;
 
-export function SheetTabShell({ children }: { children: React.ReactNode }) {
+export function SheetTabShell({ children, autosave = true }: { children: React.ReactNode; autosave?: boolean }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<(typeof tabs)[number][0]>("identity");
   const [status, setStatus] = useState<"pending" | "saving" | "saved" | "error">("saved");
@@ -67,21 +67,25 @@ export function SheetTabShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    if (!autosave) return;
     const form = shellRef.current?.closest("form");
     if (!form) return;
     const preventSubmit = (event: Event) => event.preventDefault();
     form.addEventListener("input", queueCurrentForm);
     form.addEventListener("change", queueCurrentForm);
+    window.addEventListener("character-sheet-mutated", queueCurrentForm);
     form.addEventListener("submit", preventSubmit);
     return () => {
       form.removeEventListener("input", queueCurrentForm);
       form.removeEventListener("change", queueCurrentForm);
+      window.removeEventListener("character-sheet-mutated", queueCurrentForm);
       form.removeEventListener("submit", preventSubmit);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  });
+  }, [autosave]);
 
   const preventSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (!autosave) return;
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     for (const key of data.keys()) if (key.startsWith("$ACTION_")) data.delete(key);

@@ -10,6 +10,112 @@
 - Concluídas: 32
 - Canceladas: 1
 
+<a id="per-071"></a>
+## [ ] PER-071 — Persistência de alterações manuais da Condição
+
+- **Status:** Em validação
+- **Implementação:** alterações de tags feitas por botões na Condição agora notificam o autosave após a atualização do estado React; adições e remoções manuais de proficiências passam a ser incluídas no `sheetJson` persistido, sem substituir concessões derivadas.
+- **Evidência de investigação:** a rota de autosave persiste `sheetJson`, mas o shell só escutava `input` e `change`; o botão de adicionar/remover tag não disparava nenhum desses eventos.
+- **Verificação:** não executada, conforme solicitado; sem navegador, testes ou homologação.
+- **Commit:** a definir após aceite.
+
+<a id="per-070"></a>
+## [ ] PER-070 — Aplicação das proficiências estruturais na Condição
+
+- **Status:** Em validação
+- **Implementação:** a Condição agora reprocessa a automação estrutural quando as referências derivadas ficam disponíveis, preservando o estado manual atual; isso incorpora as proficiências da subclasse às listas existentes sem transformar a característica em entrada de Habilidades.
+- **Causa raiz:** a normalização já recebia `automation.proficiencies.armor`, mas não o incluía na composição final de `data.proficiencies.armor`; por isso a concessão da subclasse era descartada antes da renderização.
+- **Evidência de investigação:** o banco contém Blanca vinculada a `2014-cleric-life` e o catálogo contém `2014-cleric-life-heavy-armor` com `armor: ["Pesadas"]`, nível 1 e vínculo com a subclasse.
+- **Verificação:** não executada, conforme solicitado; sem navegador, testes ou homologação.
+- **Commit:** a definir após aceite.
+
+<a id="per-069"></a>
+## [ ] PER-069 — Correção da derivação de proficiências de armaduras
+
+- **Status:** Em validação
+- **Implementação:** mantida a concessão mecânica separada da listagem de habilidades e reforçada a leitura genérica de proficiências estruturais da classe e da subclasse, aceitando os formatos catalogados direto e aninhado; a normalização da Condição continua unindo as concessões derivadas às proficiências manuais sem duplicação.
+- **Verificação:** não executada, conforme solicitado; sem navegador, testes ou homologação.
+- **Commit:** a definir após aceite.
+
+<a id="per-068"></a>
+## [ ] PER-068 — Correção das concessões obrigatórias da ficha 2014
+
+- **Status:** Em validação
+- **Implementação:** removida a seção visual “Escolhas do personagem”; escolhas permanecem manuais pelas funcionalidades da aba Condição. A normalização agora dá precedência às proficiências obrigatórias do catálogo sobre estados antigos `none`, incorporando proficiências de antecedente e subclasse sem apagar preenchimentos manuais.
+- **Verificação:** não executada, conforme solicitado; sem navegador, testes ou homologação.
+- **Commit:** a definir após aceite.
+
+<a id="per-067"></a>
+## [ ] PER-067 — Correção das automatizações da ficha 2014
+
+- **Status:** Em validação
+- **Implementação:** removido o campo Família de origem da interface sem apagar o dado histórico; automatização passou a distinguir atributos base e finais, aplicar bônus raciais catalogados sem duplicação, resolver proficiências por identificador/nome e deduplicar concessões; arma de sopro usa progressão de dano e descrição completa; resumo de conjuração diferencia truques, preparadas selecionadas, limite e magias sempre preparadas; Abrigo dos Fiéis recebeu descrição estruturada.
+- **Verificação:** não executada, conforme solicitado; sem navegador, testes ou homologação.
+- **Pendências:** recursos consumíveis de características automáticas, incluindo uso persistido da Arma de Sopro, ainda precisam de integração própria com a interface de recursos; o cálculo de cura do Discípulo da Vida depende do fluxo de resolução de cura, que não existe nesta tela.
+- **Commit:** a definir após aceite.
+
+<a id="per-066"></a>
+## [ ] PER-066 — Refinamento da interface de Habilidades e Magia
+
+- **Status:** Em validação
+- **Implementação:** removido o botão Biblioteca e sua busca/vinculação exclusiva; filtros agora usam a coleção completa antes de pesquisa e modo; controle segmentado compactado; cabeçalhos e linhas passaram a usar chevrons CSS, mantendo toda a linha clicável.
+- **Verificação:** não executada, conforme solicitado; sem navegador e sem testes.
+- **Commit:** a definir após aceite.
+
+<a id="per-065"></a>
+## [ ] PER-065 — Ajuste final dos cabeçalhos e alcance dos modais
+
+- **Status:** Em validação
+- **Implementação:** removida a referência visual à edição nos cabeçalhos dos modais, preservando-a nos dados internos; cabeçalhos mantêm categoria e nome, com espaçamento compacto; o registro persistido de Bênção foi corrigido de `30 metros` para `30 pés`, apresentado como `9 metros` pela conversão da interface.
+- **Verificação:** consulta somente leitura confirmou `range: "30 pés"` no catálogo de Discípulo da Vida. Não foram executados testes.
+- **Commit:** a definir após aceite.
+
+<a id="per-064"></a>
+## [ ] PER-064 — Refinar apresentação e detalhamento mecânico
+
+- **Status:** Em validação
+- **Origem:** refinamento recebido em 17/11/2026.
+- **Implementação:** descrições foram removidas dos cards da listagem; cards mantêm apenas resumo mecânico e indicador de abertura; modais agora distinguem círculo e nível de aquisição, convertem durações relevantes para rodadas, apresentam componentes em português, convertem distâncias do catálogo e traduzem tipos de dano; o seed de Bênção foi corrigido para 30 pés e recebeu material e progressão em círculos superiores.
+- **Verificação:** `npm run db:seed`, `node --check prisma/rules-catalog-2014.mjs` e `git diff --check`; sem testes automatizados, manuais ou navegador.
+- **Pendências:** descrições completas de todo o catálogo ainda dependem da cobertura dos registros; o nível de aquisição de entradas manuais sem vínculo de regra permanece indisponível.
+- **Commit:** a definir após aceite.
+
+<a id="per-063"></a>
+## [ ] PER-063 — Correção da listagem e detalhamento das habilidades
+
+- **Status:** Em validação
+- **Origem:** especificação recebida em 17/11/2026.
+- **Implementação:** características estruturais passaram a ser classificadas pelo catálogo e não aparecem como habilidades; características utilizáveis e magias concedidas são categorizadas na listagem principal; registros automáticos possuem modal de detalhamento com origem, nível e dados mecânicos relevantes; Arma de Sopro e Discípulo da Vida receberam mecânicas específicas de 2014; idiomas selecionáveis não são mais exibidos como `Idioma adicional` automático.
+- **Seed:** descrições mecânicas, progressão da Arma de Sopro, grupos de escolha e magias do Domínio da Vida atualizados no seed 2014.
+- **Verificação:** `npm run db:seed`, `node --check prisma/rules-catalog-2014.mjs` e `git diff --check`; sem testes automatizados, manuais ou navegador.
+- **Limitações:** usos persistidos da Arma de Sopro, aplicação contextual do Discípulo da Vida na cura, vínculo com a biblioteca de magias existente e equipamentos iniciais ainda dependem das integrações específicas desses módulos.
+- **Commit:** a definir após aceite.
+
+<a id="per-062"></a>
+## [ ] PER-062 — Refinar automatização e organização das habilidades 2014
+
+- **Status:** Em validação
+- **Origem:** refinamento recebido em 17/11/2026.
+- **Implementação:** proficiências estruturais passam a ser lidas dos vínculos de características do catálogo e aplicadas em Condição; Acólito recebe grupo real de dois idiomas e Clérigo recebe grupo real de duas perícias; CA usa a mesma derivação na Condição e no Equipamento; características estruturais deixam de gerar cards; características utilizáveis entram na listagem principal com origem secundária; Arma de Sopro recebe dano, área, CD, usos e recuperação derivados da ancestralidade e do nível.
+- **Seed:** atualizado idempotentemente no catálogo 2014, sem alterar fichas existentes.
+- **Verificação:** `npm run db:seed`, `node --check prisma/rules-catalog-2014.mjs` e `git diff --check`; não foram executados testes automatizados, testes manuais ou navegador.
+- **Pendências:** magias de domínio, quantidade/preparo efetivo de magias, controle persistido de usos da Arma de Sopro e equipamento inicial ainda dependem de registros e integrações adicionais do catálogo.
+- **Commit:** a definir após aceite.
+
+<a id="per-061"></a>
+## [ ] PER-061 — Automatização das regras 2014 na ficha
+
+- **Status:** Em validação
+- **Origem:** especificação de automatização da ficha recebida em 17/11/2026.
+- **Objetivo:** derivar Condição, conjuração e características a partir dos vínculos do catálogo D&D 5e 2014, sem reinicializar estados operacionais ou duplicar habilidades manuais.
+- **Escopo:** cálculos derivados de atributos/nível/raça/classe/subclasse/antecedente; progressões e espaços de magia do catálogo; características automáticas somente leitura; criação idempotente dos espaços iniciais; retrato vazio/alteração discreta.
+- **Não inclui:** rolagens de PV em níveis superiores, escolha automática de perícias/magias/equipamentos, aplicação de bônus raciais sobre valores finais, combate completo ou conteúdo não presente no catálogo.
+- **Implementação:** `lib/rule-automation.ts` consulta os relacionamentos persistidos da ficha e compõe os valores derivados; `ConditionEditor` preserva overrides e estados operacionais, usando o catálogo como fallback; a aba Habilidades exibe características automáticas separadas das atribuições manuais; a criação inicializa espaços de magia somente uma vez; o seed 2014 adiciona progressões, espaços, perfil de conjuração e vínculos de características disponíveis.
+- **Verificação:** `npm run db:seed` executado com sucesso no banco configurado; `node --check prisma/rules-catalog-2014.mjs` passou; `git diff --check` passou, com apenas avisos preexistentes de conversão LF/CRLF. Não foram executados testes automatizados, navegador, homologação manual ou criação de personagens.
+- **Revisão lógica:** leituras permanecem limitadas à campanha/personagem autorizado; valores presentes em `overrides` vencem os derivados, inclusive zero; mudanças de classe não recriam recursos de fichas existentes; características automáticas são calculadas por IDs/relacionamentos e não são gravadas repetidamente; recursos de conjuração só são criados durante a criação da ficha.
+- **Pendências:** escolhas obrigatórias, listas de magias, equipamentos iniciais e características ainda não cadastradas no catálogo continuam aguardando registros estruturados; níveis superiores sem PV persistido continuam sem valor inventado.
+- **Commit:** a definir após aceite.
+
 <a id="per-059"></a>
 ## [ ] PER-059 — Cadastro inteligente de identidade com catálogo 2014 — Etapa 2
 

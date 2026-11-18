@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { abilityModifier, applyDamage, applyHealing, calculatedSavingThrow, calculatedSkillBonus, normalizeExhaustion, passivePerception, SAVING_THROWS, SKILLS, type AbilityKey, type AbilityScores, type SkillProficiency } from "@/lib/condition-rules";
 import { deriveCharacterFeatures, type DerivedCharacterFeatures } from "@/lib/character-proficiencies";
 import { recoveryMatches } from "@/lib/rest-rules";
+import type { CharacterRuleAutomation } from "@/lib/rule-automation";
 
 type SkillValue = { proficiency?: SkillProficiency; proficient?: boolean; bonusAdjustment?: number; bonus?: number };
 type ActiveCondition = { id: string; name: string; source?: string; duration?: string };
@@ -24,39 +25,61 @@ const damageTypes = ["Ácido", "Concussão", "Cortante", "Elétrico", "Fogo", "F
 const clean = (value: unknown): ConditionData => value && typeof value === "object" && !Array.isArray(value) ? value as ConditionData : {};
 const numberValue = (value: unknown, fallback = 0) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
 const csv = (value: unknown): string[] => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0) : typeof value === "string" ? value.split(/[\n,]/).map(item => item.trim()).filter(Boolean) : [];
+const canonicalArmor = (value: string) => {
+  const key = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[\s_-]+/g, "");
+  if (["heavy", "heavyarmor", "pesada", "pesadas"].includes(key)) return "Pesadas";
+  if (["light", "lightarmor", "leve", "leves"].includes(key)) return "Leves";
+  if (["medium", "mediumarmor", "media", "medias"].includes(key)) return "Médias";
+  if (["shield", "shields", "escudo", "escudos"].includes(key)) return "Escudos";
+  return value;
+};
 const makeId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-function normalize(initial: unknown, abilities: AbilityScores, derived: DerivedCharacterFeatures): ConditionData {
+function normalize(initial: unknown, abilities: AbilityScores, derived: DerivedCharacterFeatures, automation?: CharacterRuleAutomation | null): ConditionData {
   const source = clean(initial);
   const proficiencies = source.proficiencies || {};
   const skillValues = Object.fromEntries(SKILLS.map(skill => {
-    const legacy = source.skillValues?.[skill.key] || derived.skills[skill.key] || {};
+    const automatic = automation?.skillValues?.[skill.key] || derived.skills[skill.key] || {};
+    const legacy = source.skillValues?.[skill.key] || {};
     const legacyState: SkillProficiency = legacy.proficiency || (legacy.proficient ? "proficient" : "none");
+    const automaticState: SkillProficiency = automatic.proficiency || (automatic.proficient ? "proficient" : "none");
     const base = abilityModifier(abilities[skill.ability]);
     const bonusAdjustment = typeof legacy.bonusAdjustment === "number" ? legacy.bonusAdjustment : typeof legacy.bonus === "number" ? legacy.bonus - base : 0;
-    return [skill.key, { ...legacy, proficiency: legacyState, bonusAdjustment }];
+    return [skill.key, { ...legacy, ...automatic, proficiency: automaticState === "proficient" ? "proficient" : legacyState, bonusAdjustment }];
   }));
   return {
     ...source,
-    speedMeters: source.speedMeters ?? (source.speed ? Number.parseInt(source.speed, 10) : undefined),
-    proficiencyBonus: numberValue(source.proficiencyBonus, derived.proficiencyBonus), hitDice: source.hitDice || derived.hitDie, hitDiceTotal: source.hitDiceTotal ?? derived.hitDiceTotal, skillValues,
-    savingThrows: { ...derived.savingThrows, ...(source.savingThrows || {}) },
+    armorClass: numberValue(source.armorClass, automation?.armorClass ?? (10 + abilityModifier(abilities.dexterity))),
+    initiative: numberValue(source.initiative, automation?.initiative ?? abilityModifier(abilities.dexterity)),
+    speedMeters: source.speedMeters ?? automation?.speedMeters ?? (source.speed ? Number.parseInt(source.speed, 10) : 9),
+    hpMax: source.hpMax ?? automation?.hpMax ?? (level === 1 ? Number.parseInt(derived.hitDie?.slice(1) || "0", 10) + abilityModifier(abilities.constitution) : undefined),
+    hpCurrent: source.hpCurrent ?? automation?.hpCurrent ?? automation?.hpMax ?? (level === 1 ? Number.parseInt(derived.hitDie?.slice(1) || "0", 10) + abilityModifier(abilities.constitution) : undefined),
+    hitDiceAvailable: source.hitDiceAvailable ?? automation?.hitDiceAvailable,
+    proficiencyBonus: numberValue(source.proficiencyBonus, automation?.proficiencyBonus ?? derived.proficiencyBonus), hitDice: source.hitDice || automation?.hitDice || derived.hitDie, hitDiceTotal: source.hitDiceTotal ?? automation?.hitDiceTotal ?? derived.hitDiceTotal, skillValues,
+    savingThrows: { ...(automation?.savingThrows || derived.savingThrows), ...(source.savingThrows || {}) },
     proficiencies: {
-      languages: [...new Set([...derived.proficiencies.languages, ...csv(proficiencies.languages)])],
+      languages: [...new Set([...(automation?.proficiencies.languages || []), ...derived.proficiencies.languages, ...csv(proficiencies.languages)])],
       tools: [...new Set([...derived.proficiencies.tools, ...csv(proficiencies.tools)])],
       weapons: [...new Set([...derived.proficiencies.weapons, ...csv(proficiencies.weapons)])],
-      armor: [...new Set([...derived.proficiencies.armor, ...csv(proficiencies.armor)])]
+      armor: [...new Set([...(automation?.proficiencies.armor || []), ...derived.proficiencies.armor, ...csv(proficiencies.armor)].map(canonicalArmor))]
     },
     conditions: Array.isArray(source.conditions) ? source.conditions.map(condition => ({ ...condition, id: condition.id || makeId() })) : [],
     exhaustion: normalizeExhaustion(source.exhaustion),
-    resistances: [...new Set([...derived.resistances, ...csv(source.resistances)])], immunities: csv(source.immunities), vulnerabilities: csv(source.vulnerabilities), conditionImmunities: csv(source.conditionImmunities),
+    resistances: [...new Set([...(automation?.resistances || []), ...derived.resistances, ...csv(source.resistances)])], immunities: csv(source.immunities), vulnerabilities: csv(source.vulnerabilities), conditionImmunities: csv(source.conditionImmunities),
     concentration: source.concentration || { active: false }, hitDiceAvailable: source.hitDiceAvailable ?? source.hitDiceTotal ?? derived.hitDiceTotal
   };
 }
 
-export function ConditionEditor({ initial, abilities = {}, level = 1, species, className, background, campaignId, characterId, initialConcentration, longRestResources = [] }: { initial: unknown; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null; campaignId?: string; characterId?: string; initialConcentration?: PersistedConcentration; longRestResources?: RestResource[] }) {
-  const derived = useMemo(() => deriveCharacterFeatures({ species: species || undefined, className: className || undefined, background: background || undefined, level }, abilities), [species, className, background, level, abilities]);
-  const [data, setData] = useState<ConditionData>(() => ({ ...normalize(initial, abilities, derived), concentration: initialConcentration ? { active: true, effect: initialConcentration.spellName } : { active: false } }));
+export function ConditionEditor({ initial, abilities = {}, level = 1, species, className, background, campaignId, characterId, initialConcentration, longRestResources = [], ruleAutomation }: { initial: unknown; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null; campaignId?: string; characterId?: string; initialConcentration?: PersistedConcentration; longRestResources?: RestResource[]; ruleAutomation?: CharacterRuleAutomation | null }) {
+  const effectiveAbilities = ruleAutomation?.finalAbilities || abilities;
+  const derived = useMemo(() => deriveCharacterFeatures({ species: species || undefined, className: className || undefined, background: background || undefined, level }, effectiveAbilities), [species, className, background, level, effectiveAbilities]);
+  const [data, setData] = useState<ConditionData>(() => ({ ...normalize(initial, effectiveAbilities, derived, ruleAutomation), concentration: initialConcentration ? { active: true, effect: initialConcentration.spellName } : { active: false } }));
+  useEffect(() => {
+    setData(current => ({
+      ...normalize(current, effectiveAbilities, derived, ruleAutomation),
+      concentration: current.concentration,
+    }));
+  }, [derived, effectiveAbilities, ruleAutomation]);
   const [actionAmount, setActionAmount] = useState(1);
   const [activeVitalityAction, setActiveVitalityAction] = useState<"damage" | "heal" | "temp" | "short" | "long" | null>(null);
   const [conditionDraft, setConditionDraft] = useState({ name: "", source: "", duration: "" });
@@ -69,6 +92,7 @@ export function ConditionEditor({ initial, abilities = {}, level = 1, species, c
   useEffect(() => { const onConcentration = (event: Event) => { const value = (event as CustomEvent<PersistedConcentration>).detail; setData(current => ({ ...current, concentration: value ? { active: true, effect: value.spellName } : { active: false }, concentrationCheckPending: false })); }; window.addEventListener("character-concentration-changed", onConcentration); return () => window.removeEventListener("character-concentration-changed", onConcentration); }, []);
   const payload = useMemo(() => { const { concentration: _concentration, ...persistable } = data; return JSON.stringify({ ...persistable, speed: data.speedMeters === undefined ? data.speed : `${data.speedMeters} m` }); }, [data]);
   const set = <K extends keyof ConditionData>(key: K, value: ConditionData[K]) => setData(current => ({ ...current, [key]: value }));
+  const notifySheetMutation = () => window.setTimeout(() => window.dispatchEvent(new Event("character-sheet-mutated")), 0);
   const setSkill = (key: string, value: SkillValue) => setData(current => ({ ...current, skillValues: { ...(current.skillValues || {}), [key]: value } }));
   const setProficiencyState = (key: string, value: SkillProficiency) => setSkill(key, { ...(data.skillValues?.[key] || {}), proficiency: value });
   const cycleProficiency = (key: string, current: SkillProficiency) => setProficiencyState(key, current === "none" ? "proficient" : current === "proficient" ? "expertise" : "none");
@@ -76,13 +100,13 @@ export function ConditionEditor({ initial, abilities = {}, level = 1, species, c
   const hpCurrent = Math.min(hpMax, Math.max(0, numberValue(data.hpCurrent)));
   const hpTemp = Math.max(0, numberValue(data.hpTemp));
   const prof = Math.max(0, numberValue(data.proficiencyBonus, 2));
-  const skillBonus = (key: string, ability: AbilityKey) => { const value = data.skillValues?.[key] || {}; return calculatedSkillBonus(abilities[ability], prof, value.proficiency || (value.proficient ? "proficient" : "none"), numberValue(value.bonusAdjustment)); };
+  const skillBonus = (key: string, ability: AbilityKey) => { const value = data.skillValues?.[key] || {}; return calculatedSkillBonus(effectiveAbilities[ability], prof, value.proficiency || (value.proficient ? "proficient" : "none"), numberValue(value.bonusAdjustment)); };
   const perception = skillBonus("perception", "wisdom");
   const passive = passivePerception(perception, numberValue(data.passivePerceptionAdjustment), Boolean(data.passiveAdvantage), Boolean(data.passiveDisadvantage));
   const updateNumbers = (changes: Partial<ConditionData>) => setData(current => ({ ...current, ...changes }));
   const addCondition = () => { const name = conditionDraft.name.trim(); if (!name) return; set("conditions", [...(data.conditions || []), { id: makeId(), name, source: conditionDraft.source.trim() || undefined, duration: conditionDraft.duration.trim() || undefined }]); setConditionDraft({ name: "", source: "", duration: "" }); setShowConditionForm(false); };
-  const addTag = (key: "languages" | "tools" | "weapons" | "armor" | "resistances" | "immunities" | "vulnerabilities" | "conditionImmunities") => { const value = tagDraft[key]?.trim(); if (!value) return; const isProficiency = ["languages", "tools", "weapons", "armor"].includes(key); const current = isProficiency ? ((data.proficiencies as ProficiencyLists)?.[key as keyof ProficiencyLists] || []) : (((data as unknown as Record<string, unknown>)[key] as string[]) || []); if (current.includes(value)) return; if (isProficiency) set("proficiencies", { ...(data.proficiencies as ProficiencyLists), [key]: [...current, value] }); else set(key as keyof ConditionData, [...current, value] as never); setTagDraft(currentDraft => ({ ...currentDraft, [key]: "" })); setTagEditor(null); };
-  const removeTag = (key: string, value: string) => { if (["languages", "tools", "weapons", "armor"].includes(key)) set("proficiencies", { ...(data.proficiencies as ProficiencyLists), [key]: ((data.proficiencies as ProficiencyLists)[key as keyof ProficiencyLists] || []).filter(item => item !== value) }); else set(key as keyof ConditionData, ((((data as unknown as Record<string, unknown>)[key] as string[]) || []).filter(item => item !== value)) as never); };
+  const addTag = (key: "languages" | "tools" | "weapons" | "armor" | "resistances" | "immunities" | "vulnerabilities" | "conditionImmunities") => { const value = tagDraft[key]?.trim(); if (!value) return; const isProficiency = ["languages", "tools", "weapons", "armor"].includes(key); const current = isProficiency ? ((data.proficiencies as ProficiencyLists)?.[key as keyof ProficiencyLists] || []) : (((data as unknown as Record<string, unknown>)[key] as string[]) || []); if (current.includes(value)) return; if (isProficiency) set("proficiencies", { ...(data.proficiencies as ProficiencyLists), [key]: [...current, value] }); else set(key as keyof ConditionData, [...current, value] as never); setTagDraft(currentDraft => ({ ...currentDraft, [key]: "" })); setTagEditor(null); notifySheetMutation(); };
+  const removeTag = (key: string, value: string) => { if (["languages", "tools", "weapons", "armor"].includes(key)) set("proficiencies", { ...(data.proficiencies as ProficiencyLists), [key]: ((data.proficiencies as ProficiencyLists)[key as keyof ProficiencyLists] || []).filter(item => item !== value) }); else set(key as keyof ConditionData, ((((data as unknown as Record<string, unknown>)[key] as string[]) || []).filter(item => item !== value)) as never); notifySheetMutation(); };
   const shortRest = () => { const used = Math.min(Math.max(0, data.hitDiceAvailable || 0), Math.max(0, Math.floor(actionAmount))); if (used < 1) return; setData(current => ({ ...current, hpCurrent: applyHealing(hpCurrent, hpMax, actionAmount), hitDiceAvailable: (current.hitDiceAvailable || 0) - used })); setRestOpen(null); };
   const longRestBenefits = longRestResources.filter((resource) => recoveryMatches(resource.recoveryRule, "long") || /^SPELL_SLOT_\d+$/.test(resource.kind)).map((resource) => `${resource.kind.startsWith("SPELL_SLOT_") ? `${resource.kind.replace("SPELL_SLOT_", "")}º nível` : resource.kind}: ${resource.current}/${resource.maximum} → ${resource.maximum}/${resource.maximum}`);
   const persistConcentration = async (active: boolean, spellName?: string) => { if (!campaignId || !characterId) return; const response = await fetch("/api/spellcasting", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, active, spellName }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || "Não foi possível atualizar a concentração."); setData(current => ({ ...current, concentration: result.concentration ? { active: true, effect: result.concentration.spellName } : { active: false }, concentrationCheckPending: false })); window.dispatchEvent(new CustomEvent("character-concentration-changed", { detail: result.concentration })); };
@@ -97,7 +121,7 @@ export function ConditionEditor({ initial, abilities = {}, level = 1, species, c
   return <section className="sheet-details condition-panel" data-mode="condition">
     <input type="hidden" name="sheetJson" value={payload} />
     <div className="condition-metrics condition-metrics-primary">
-      <label>Armadura<input type="number" min="0" max="99" value={data.armorClass ?? ""} onChange={event => set("armorClass", event.target.value === "" ? undefined : Number(event.target.value))} /></label>
+      <label>Classe de armadura<input type="number" min="0" max="99" value={data.armorClass ?? ""} onChange={event => set("armorClass", event.target.value === "" ? undefined : Number(event.target.value))} /></label>
       <label>Iniciativa<span className="value-with-prefix"><b>+</b><input aria-label="Bônus de iniciativa" type="number" min="-20" max="30" value={data.initiative ?? ""} onChange={event => set("initiative", event.target.value === "" ? undefined : Number(event.target.value))} /></span></label>
       <label>Deslocamento<span className="unit-input"><input type="number" min="0" max="999" value={data.speedMeters ?? ""} onChange={event => set("speedMeters", event.target.value === "" ? undefined : Number(event.target.value))} /><b>m</b></span></label>
       <label>Proficiência<span className="value-with-prefix"><b>+</b><input aria-label="Bônus de proficiência" type="number" min="0" max="12" value={data.proficiencyBonus ?? ""} onChange={event => set("proficiencyBonus", event.target.value === "" ? undefined : Number(event.target.value))} /></span></label>
