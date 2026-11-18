@@ -65,6 +65,12 @@ Abrir, cancelar ou fechar o modal não executa validação mutável nem conjura�
 
 A ficha mantém uma concentração ativa por personagem. Uma magia de concentração pede confirmação explícita para substituir a anterior; cancelar não altera espaços nem concentração. A concentração pode ser encerrada manualmente. Cada operação confirmada recebe uma chave idempotente e um registro persistente de auditoria.
 
+Características automáticas com usos limitados exibem `atuais/máximo` e a ação `Utilizar`; a criação tardia do recurso operacional usa o identificador da característica e permanece isolada por personagem. A recuperação usa a regra catalogada e não altera magias conhecidas, preparadas ou sempre preparadas.
+
+O detalhe de conjuração mostra o efeito resolvido no espaço escolhido quando o catálogo fornece uma regra estruturada de dados, alvos ou quantidade. Truques não apresentam seleção de espaço nem consomem slots; magias sem escalonamento continuam válidas em espaços superiores, com aviso discreto.
+
+O resumo apresenta truques como quantidade selecionada sobre a permitida, por exemplo `0/3`, sem selecionar truques automaticamente. A seleção de espaço usa a mesma reserva persistida exibida na ficha; após confirmação, o estado exibido é recarregado do backend e falhas não deixam consumo ou histórico parcial.
+
 O modelo atual infere classes preparadoras (Mago, Clérigo, Druida e Paladino) e conhecedoras (Bardo, Feiticeiro, Bruxo e Patrulheiro) pelo nome da classe. Progressão completa, multiclasse, descanso, componentes do inventário e testes de concentração por dano permanecem fora desta etapa.
 
 ## Histórico

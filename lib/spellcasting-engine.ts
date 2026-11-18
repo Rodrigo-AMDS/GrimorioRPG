@@ -18,6 +18,11 @@ export type SpellSlot = {
   pact: boolean;
 };
 
+export type SpellCastEffect = {
+  text: string;
+  hasScaling: boolean;
+};
+
 export const CASTING_ABILITY_BY_CLASS: Record<string, string> = {
   mago: "Inteligência",
   clérigo: "Sabedoria",
@@ -75,7 +80,7 @@ export function spellcastingSummary(className: string | null | undefined, level:
 }
 
 export function normalizeSpellSlots(resources: Array<{ id: string; kind: string; current: number; maximum: number }>): SpellSlot[] {
-  return resources
+  const normalized = resources
     .map((resource) => {
       const match = resource.kind.match(/^SPELL_(PACT_)?SLOT_(\d+)$/);
       if (!match) return null;
@@ -84,7 +89,13 @@ export function normalizeSpellSlots(resources: Array<{ id: string; kind: string;
       return { id: resource.id, kind: resource.kind, level, current: Math.min(maximum, Math.max(0, resource.current)), maximum, pact: Boolean(match[1]) };
     })
     .filter((value): value is SpellSlot => value !== null)
-    .sort((a, b) => a.level - b.level || Number(a.pact) - Number(b.pact));
+  const unique = new Map<string, SpellSlot>();
+  for (const slot of normalized) {
+    const previous = unique.get(slot.kind);
+    if (!previous) unique.set(slot.kind, slot);
+    else unique.set(slot.kind, { ...previous, current: Math.min(previous.current, slot.current), maximum: Math.max(previous.maximum, slot.maximum) });
+  }
+  return [...unique.values()].sort((a, b) => a.level - b.level || Number(a.pact) - Number(b.pact));
 }
 
 export function compatibleSlots(slots: SpellSlot[], originalLevel: number) {
@@ -106,4 +117,38 @@ export function requiresPrepared(className: string | null | undefined, prepared:
 export function concentrationCheckDc(damage: number) {
   if (!Number.isFinite(damage) || damage < 0) throw new Error("DAMAGE_INVALID");
   return Math.max(10, Math.floor(damage / 2));
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+/**
+ * Resolves only structured, catalogued scaling. Free-form legacy text remains
+ * visible to the user but is never interpreted as a mechanical rule.
+ */
+export function spellCastEffect(entry: { name: string; rules?: unknown }, originalLevel: number, slotLevel: number, modifier: number | null): SpellCastEffect | null {
+  const rules = recordOf(entry.rules);
+  const scaling = recordOf(rules.scaling);
+  const steps = Math.max(0, slotLevel - originalLevel);
+  if (typeof scaling.text === "string") return { text: scaling.text.replace(/\{slot\}/g, String(slotLevel)), hasScaling: steps > 0 };
+  if (scaling.kind === "dice" && typeof scaling.base === "string" && typeof scaling.perSlot === "string") {
+    const baseMatch = scaling.base.match(/^(\d+)d(\d+)$/i);
+    const perMatch = scaling.perSlot.match(/^(\d+)d(\d+)$/i);
+    if (baseMatch && perMatch && baseMatch[2] === perMatch[2]) {
+      const count = Number(baseMatch[1]) + steps * Number(perMatch[1]);
+      const healingBonus = typeof rules.healingBonus === "string" && /círculo da magia/i.test(rules.healingBonus) ? Number(rules.healingBonus.match(/^(\d+)/)?.[1] || 0) + slotLevel : 0;
+      const totalBonus = modifier === null ? null : modifier + healingBonus;
+      const bonus = totalBonus === null ? "modificador de conjuração" : `${totalBonus >= 0 ? "+" : ""}${totalBonus}`;
+      return { text: `${count}d${baseMatch[2]} ${bonus}`, hasScaling: steps > 0 };
+    }
+  }
+  if (scaling.kind === "targets" && typeof scaling.base === "number" && typeof scaling.perSlot === "number") {
+    return { text: `até ${scaling.base + steps * scaling.perSlot} alvo${scaling.base + steps * scaling.perSlot === 1 ? "" : "s"}`, hasScaling: steps > 0 };
+  }
+  if (scaling.kind === "count" && typeof scaling.base === "number" && typeof scaling.perSlot === "number") {
+    return { text: `${scaling.base + steps * scaling.perSlot} ${typeof scaling.label === "string" ? scaling.label : "unidades"}`, hasScaling: steps > 0 };
+  }
+  if (slotLevel > originalLevel && Object.keys(scaling).length === 0) return { text: "Esta magia não recebe efeitos adicionais ao ser conjurada neste círculo.", hasScaling: false };
+  return typeof rules.effect === "string" && rules.effect.trim() ? { text: rules.effect, hasScaling: false } : null;
 }

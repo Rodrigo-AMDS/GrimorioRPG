@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { normalizeSpellSlots, ritualAllowed } from "@/lib/spellcasting-engine";
+import { normalizeSpellSlots, ritualAllowed, spellCastEffect } from "@/lib/spellcasting-engine";
 
 type Kind = "ABILITY" | "SPELL" | "RESOURCE";
 type Mode = "ABILITY" | "CANTRIP" | "SPELL" | "RESOURCE";
@@ -31,8 +31,10 @@ type Assignment = {
 };
 type Resource = { id: string; kind: string; current: number; maximum: number };
 type SpellSlot = { id: string; kind: string; level: number; current: number; maximum: number; pact: boolean };
+type AutomaticFeature = { id: string; name: string; description: string | null; source: string; level: number | null; acquisitionLevel?: number | null; mechanics: unknown; category: "ABILITY" | "SPELL" | "CANTRIP" };
+type AutomaticFeatureWithUsage = AutomaticFeature & { usage?: { current: number; maximum: number; recoveryRule: unknown } | null };
 type Concentration = { id: string; spellName: string; startedAt: string } | null;
-type SpellcastingSummary = { ability: string | null; modifier: number | null; proficiencyBonus: number; saveDc: number | null; attackBonus: number | null; preparedLimit: number | null };
+type SpellcastingSummary = { ability: string | null; modifier: number | null; proficiencyBonus: number; saveDc: number | null; attackBonus: number | null; preparedLimit: number | null; selectedPrepared?: number; selectedCantrips?: number; alwaysPrepared?: number; cantripsKnown?: number | null };
 type Draft = {
   mode: Mode;
   name: string;
@@ -93,6 +95,23 @@ const rulesOf = (entry: Entry): Rules =>
   entry.rules && typeof entry.rules === "object" && !Array.isArray(entry.rules)
     ? (entry.rules as Rules)
     : {};
+const damageLabels: Record<string, string> = { acid: "ácido", cold: "frio", fire: "fogo", lightning: "elétrico", poison: "veneno", thunder: "trovejante", necrotic: "necrótico", radiant: "radiante" };
+const formatDamage = (dice: unknown, type: unknown) => typeof dice === "string" && typeof type === "string" ? `${dice} de ${damageLabels[type] || type}` : null;
+const formatDuration = (value: unknown) => {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return value.replace(/(concentração,\s*)?até\s*1\s*minuto/i, (_, prefix = "") => `${prefix}até 10 rodadas (1 minuto)`).replace(/(concentração,\s*)?até\s*10\s*minutos/i, (_, prefix = "") => `${prefix}até 100 rodadas (10 minutos)`).replace(/(concentração,\s*)?até\s*1\s*hora/i, (_, prefix = "") => `${prefix}até 600 rodadas (1 hora)`);
+};
+const formatRange = (value: unknown) => {
+  if (typeof value !== "string" || !value.trim()) return null;
+  return value.replace(/30\s*p[eé]s/gi, "9 metros (30 pés)").replace(/60\s*p[eé]s/gi, "18 metros (60 pés)").replace(/120\s*p[eé]s/gi, "36 metros (120 pés)").replace(/15\s*p[eé]s/gi, "4,5 metros (15 pés)").replace(/10\s*p[eé]s/gi, "3 metros (10 pés)").replace(/5\s*p[eé]s/gi, "1,5 metro (5 pés)");
+};
+const formatComponents = (rules: Rules) => {
+  const values: string[] = [];
+  if (rules.componentVerbal === "true" || rules.components?.includes("V")) values.push("Verbal");
+  if (rules.componentSomatic === "true" || rules.components?.includes("S")) values.push("Somático");
+  if (rules.componentMaterial === "true" || rules.components?.includes("M")) values.push(`Material${rules.materialDescription ? `: ${rules.materialDescription}` : ""}`);
+  return values.join(" · ") || null;
+};
 const nullable = (value: string) => value.trim() || null;
 const numberOrNull = (value: string) =>
   value.trim() === "" ? null : Number(value);
@@ -142,12 +161,14 @@ export function CharacterFeatureCatalog({
   characterClass,
   initialAssignments,
   initialResources,
+  automaticFeatures = [],
 }: {
   campaignId: string;
   characterId: string;
   characterClass: string | null;
   initialAssignments: Assignment[];
   initialResources: Resource[];
+  automaticFeatures?: AutomaticFeature[];
 }) {
   const [assignments, setAssignments] = useState(initialAssignments),
     [query, setQuery] = useState(""),
@@ -155,9 +176,8 @@ export function CharacterFeatureCatalog({
     [draft, setDraft] = useState<Draft | null>(null),
     [editing, setEditing] = useState<Assignment | null>(null),
     [detail, setDetail] = useState<Assignment | null>(null),
+    [automaticDetail, setAutomaticDetail] = useState<AutomaticFeatureWithUsage | null>(null),
     [removeTarget, setRemoveTarget] = useState<Assignment | null>(null),
-    [library, setLibrary] = useState<Entry[] | null>(null),
-    [libraryQuery, setLibraryQuery] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [operationError, setOperationError] = useState(""),
@@ -167,7 +187,10 @@ export function CharacterFeatureCatalog({
     [castTarget, setCastTarget] = useState<Assignment | null>(null),
     [castType, setCastType] = useState<"NORMAL" | "RITUAL">("NORMAL"),
     [selectedSlotId, setSelectedSlotId] = useState<string | null>(null),
-    [replaceConcentration, setReplaceConcentration] = useState(false);
+    [replaceConcentration, setReplaceConcentration] = useState(false),
+    [automaticEntries, setAutomaticEntries] = useState<AutomaticFeatureWithUsage[]>(automaticFeatures),
+    [automaticCastId, setAutomaticCastId] = useState<string | null>(null),
+    [abilityUseTarget, setAbilityUseTarget] = useState<AutomaticFeatureWithUsage | null>(null);
   const spells = assignments.filter(
     (item) => item.catalogEntry.kind === "SPELL",
   );
@@ -178,7 +201,7 @@ export function CharacterFeatureCatalog({
     const response = await fetch(`/api/spellcasting?campaignId=${campaignId}&characterId=${characterId}`, { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    setSpellSlots(result.slots); setSummary(result.summary); setConcentration(result.concentration); window.dispatchEvent(new CustomEvent("character-concentration-changed", { detail: result.concentration }));
+    setSpellSlots(result.slots); setSummary(result.summary); setConcentration(result.concentration); setAutomaticEntries(result.automaticFeatures || automaticEntries); window.dispatchEvent(new CustomEvent("character-concentration-changed", { detail: result.concentration }));
   }
   useEffect(() => { void refreshSpellcasting().catch((reason) => setError(reason instanceof Error ? reason.message : "Não foi possível carregar a conjuração.")); }, [campaignId, characterId]);
   useEffect(() => { const onRest = () => { void refreshSpellcasting().catch((reason) => setError(reason instanceof Error ? reason.message : "Não foi possível atualizar a conjuração após o descanso.")); }; window.addEventListener("character-rest-updated", onRest); return () => window.removeEventListener("character-rest-updated", onRest); }, [campaignId, characterId]);
@@ -194,13 +217,29 @@ export function CharacterFeatureCatalog({
   async function cast() {
     if (!castTarget) return; setBusy(true); setOperationError("");
     try {
-      const response = await fetch("/api/spellcasting", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, assignmentId: castTarget.id, slotId: castType === "NORMAL" ? selectedSlotId : null, castType, replaceConcentration, idempotencyKey: `${castTarget.id}-${Date.now()}-${Math.random().toString(36).slice(2)}` }) });
+      const response = await fetch("/api/spellcasting", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, assignmentId: automaticCastId ? null : castTarget.id, automaticFeatureId: automaticCastId, slotId: castType === "NORMAL" ? selectedSlotId : null, castType, replaceConcentration, idempotencyKey: `${automaticCastId || castTarget.id}-${Date.now()}-${Math.random().toString(36).slice(2)}` }) });
       const result = await response.json();
       if (response.status === 409) { setOperationError(result.error || "Confirme a substituição da concentração ativa."); setReplaceConcentration(true); return; }
       if (!response.ok) throw new Error(result.error || "Não foi possível executar a conjuração.");
-      setCastTarget(null); setReplaceConcentration(false); setOperationError("");
+      setCastTarget(null); setAutomaticCastId(null); setReplaceConcentration(false); setOperationError("");
       try { await refreshSpellcasting(); } catch { setError("Conjuração registrada, mas não foi possível atualizar a ficha. Recarregue a página."); }
     } catch (reason) { setOperationError(reason instanceof Error ? reason.message : "Não foi possível executar a conjuração."); }
+    finally { setBusy(false); }
+  }
+  function openAutomaticCast(feature: AutomaticFeatureWithUsage) {
+    if (feature.category === "ABILITY") { setAbilityUseTarget(feature); setOperationError(""); return; }
+    const rules = feature.mechanics && typeof feature.mechanics === "object" && !Array.isArray(feature.mechanics) ? feature.mechanics as Record<string, unknown> : {};
+    const synthetic: Assignment = { id: `automatic:${feature.id}`, prepared: true, currentUses: null, catalogEntry: { id: feature.id, ownerCharacterId: null, kind: "SPELL", name: feature.name, description: feature.description, source: feature.source, level: feature.level, school: null, activation: typeof rules.activation === "string" ? rules.activation : null, range: typeof rules.range === "string" ? rules.range : null, duration: typeof rules.duration === "string" ? rules.duration : null, concentration: Boolean(rules.concentration), ritual: Boolean(rules.ritual), maxUses: null, recoveryRule: null, rules } };
+    setAutomaticCastId(feature.id); openCast(synthetic);
+  }
+  async function useAutomaticAbility() {
+    if (!abilityUseTarget) return;
+    setBusy(true); setOperationError("");
+    try {
+      const response = await fetch("/api/spellcasting", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ campaignId, characterId, operation: "USE_ABILITY", automaticFeatureId: abilityUseTarget.id, idempotencyKey: `${abilityUseTarget.id}-${Date.now()}-${Math.random().toString(36).slice(2)}` }) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Não foi possível utilizar a habilidade.");
+      setAbilityUseTarget(null); await refreshSpellcasting();
+    } catch (reason) { setOperationError(reason instanceof Error ? reason.message : "Não foi possível utilizar a habilidade."); }
     finally { setBusy(false); }
   }
   async function endConcentration() {
@@ -209,6 +248,10 @@ export function CharacterFeatureCatalog({
     catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível encerrar a concentração."); }
     finally { setBusy(false); }
   }
+  const visibleAutomatic = useMemo(() => automaticEntries.filter((feature) => {
+    const itemMode = feature.category;
+    return (mode === "ALL" || mode === itemMode) && [feature.name, feature.source, feature.description].filter(Boolean).join(" ").toLowerCase().includes(query.toLowerCase());
+  }), [automaticEntries, mode, query]);
   const visible = useMemo(
     () =>
       assignments.filter((item) => {
@@ -272,8 +315,9 @@ export function CharacterFeatureCatalog({
         setDraft(null);
         setDetail(null);
         setRemoveTarget(null);
-        setLibrary(null);
         setCastTarget(null);
+        setAutomaticCastId(null);
+        setAbilityUseTarget(null);
         setOperationError("");
         setReplaceConcentration(false);
         setSelectedSlotId(null);
@@ -427,34 +471,6 @@ export function CharacterFeatureCatalog({
       setBusy(false);
     }
   }
-  async function link(entry: Entry) {
-    setBusy(true);
-    try {
-      const response = await fetch("/api/feature-assignment", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          campaignId,
-          characterId,
-          catalogEntryId: entry.id,
-        }),
-      });
-      if (!response.ok)
-        throw new Error("Não foi possível vincular o registro.");
-      const result = await response.json();
-      setAssignments((current) =>
-        current.some((item) => item.catalogEntry.id === entry.id)
-          ? current
-          : [...current, { ...result.assignment, catalogEntry: entry }],
-      );
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Não foi possível vincular.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
   async function remove() {
     if (!removeTarget) return;
     setBusy(true);
@@ -494,25 +510,16 @@ export function CharacterFeatureCatalog({
       setBusy(false);
     }
   }
-  async function openLibrary() {
-    setError("");
-    setLibrary([]);
-    try {
-      const response = await fetch(
-        `/api/feature-catalog?campaignId=${campaignId}&scope=library`,
-      );
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      setLibrary(result.entries);
-    } catch (reason) {
-      setLibrary(null);
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Não foi possível abrir a biblioteca.",
-      );
-    }
-  }
+  const hasCategory = (value: "ABILITY" | "CANTRIP" | "SPELL" | "RESOURCE") =>
+    automaticFeatures.some((feature) => feature.category === value) ||
+    assignments.some((item) => {
+      const entry = item.catalogEntry;
+      return value === "CANTRIP"
+        ? entry.kind === "SPELL" && entry.level === 0
+        : value === "SPELL"
+          ? entry.kind === "SPELL" && entry.level !== 0
+          : entry.kind === value;
+    });
   return (
     <section
       className="personal-features"
@@ -521,13 +528,6 @@ export function CharacterFeatureCatalog({
       <header className="personal-features-hero">
         <h2 id="personal-features-title">Habilidades & magia</h2>
         <div className="feature-header-actions">
-          <button
-            type="button"
-            className="personal-feature-library"
-            onClick={() => void openLibrary()}
-          >
-            Biblioteca
-          </button>
           <button
             className="personal-feature-create"
             type="button"
@@ -546,15 +546,15 @@ export function CharacterFeatureCatalog({
             <h3>Resumo de conjuração</h3>
             {concentration && <span className="concentration-indicator">Concentração: {concentration.spellName} <button type="button" onClick={() => void endConcentration()} disabled={busy}>Encerrar</button></span>}
           </div>
-          {summary && <div className="spellcasting-stats"><span><small>Atributo</small><b>{summary.ability || "—"}</b></span><span><small>Modificador</small><b>{summary.modifier === null ? "—" : `${summary.modifier >= 0 ? "+" : ""}${summary.modifier}`}</b></span><span><small>CD</small><b>{summary.saveDc || "—"}</b></span><span><small>Ataque mágico</small><b>{summary.attackBonus === null ? "—" : `+${summary.attackBonus}`}</b></span><span><small>Preparadas</small><b>{summary.preparedLimit ?? "—"}</b></span></div>}
+          {summary && <div className="spellcasting-stats"><span><small>Atributo</small><b>{summary.ability || "—"}</b></span><span><small>Modificador</small><b>{summary.modifier === null ? "—" : `${summary.modifier >= 0 ? "+" : ""}${summary.modifier}`}</b></span><span><small>CD</small><b>{summary.saveDc || "—"}</b></span><span><small>Ataque mágico</small><b>{summary.attackBonus === null ? "—" : `+${summary.attackBonus}`}</b></span>{summary.cantripsKnown !== null && summary.cantripsKnown !== undefined && <span><small>Truques</small><b>{summary.selectedCantrips ?? 0}/{summary.cantripsKnown}</b></span>}<span><small>Preparadas</small><b>{summary.selectedPrepared ?? 0}/{summary.preparedLimit ?? "—"}</b></span>{summary.alwaysPrepared ? <span><small>Sempre preparadas</small><b>{summary.alwaysPrepared}</b></span> : null}</div>}
           <div className="spell-slots">
             {spellSlots.map((slot) => (
               <span key={slot.id}>
-                <b>{slot.pact ? "Pacto" : `${slot.level}º nível`}</b>
+                <b>{slot.pact ? "Pacto" : `${slot.level}º círculo`}</b>
                 {Array.from({ length: slot.maximum }, (_, index) => (
                   <button
                     type="button"
-                    aria-label={`${slot.pact ? "Pacto" : `${slot.level}º nível`} espaço ${index + 1}`}
+                    aria-label={`${slot.pact ? "Pacto" : `${slot.level}º círculo`} espaço ${index + 1}`}
                     className={`slot ${index < slot.current ? "available" : "spent"}`}
                     onClick={() => void adjustSlot(slot, index < slot.current ? index : index + 1)}
                     key={index}
@@ -582,15 +582,7 @@ export function CharacterFeatureCatalog({
             .filter(
               (value) =>
                 value === "ALL" ||
-                assignments.some((item) =>
-                  value === "CANTRIP"
-                    ? item.catalogEntry.kind === "SPELL" &&
-                      item.catalogEntry.level === 0
-                    : value === "SPELL"
-                      ? item.catalogEntry.kind === "SPELL" &&
-                        item.catalogEntry.level !== 0
-                      : item.catalogEntry.kind === value,
-                ),
+                hasCategory(value),
             )
             .map((value) => (
               <button
@@ -617,8 +609,9 @@ export function CharacterFeatureCatalog({
           {error}
         </p>
       )}
-      {groups.length ? (
+      {groups.length || visibleAutomatic.length ? (
         <div className="personal-feature-groups">
+          {(["ABILITY", "CANTRIP", "SPELL"] as const).map((category) => { const features = visibleAutomatic.filter((feature) => feature.category === category); return features.length ? <AutomaticFeatureGroup key={category} title={category === "SPELL" ? "Magias" : category === "CANTRIP" ? "Truques" : "Habilidades"} features={features} onDetail={setAutomaticDetail} onCast={openAutomaticCast} /> : null; })}
           {groups.map((group) => (
             <FeatureGroup
               title={group.title}
@@ -667,20 +660,23 @@ export function CharacterFeatureCatalog({
           remove={remove}
         />
       )}
-      {library !== null && (
-        <Library
-          entries={library}
-          query={libraryQuery}
-          setQuery={setLibraryQuery}
-          assignments={assignments}
-          busy={busy}
-          close={() => setLibrary(null)}
-          link={link}
-        />
-      )}
-      {castTarget && <CastModal assignment={castTarget} slots={spellSlots} castType={castType} setCastType={setCastType} selectedSlotId={selectedSlotId} setSelectedSlotId={setSelectedSlotId} replaceConcentration={replaceConcentration} concentration={concentration} busy={busy} error={operationError} close={() => { setOperationError(""); setCastTarget(null); setReplaceConcentration(false); }} cast={() => void cast()} characterClass={characterClass} />}
+      {castTarget && <CastModal assignment={castTarget} slots={spellSlots} castType={castType} setCastType={setCastType} selectedSlotId={selectedSlotId} setSelectedSlotId={setSelectedSlotId} replaceConcentration={replaceConcentration} concentration={concentration} busy={busy} error={operationError} close={() => { setOperationError(""); setCastTarget(null); setAutomaticCastId(null); setReplaceConcentration(false); }} cast={() => void cast()} characterClass={characterClass} summary={summary} />}
+      {abilityUseTarget && <AbilityUseModal feature={abilityUseTarget} busy={busy} error={operationError} close={() => { setAbilityUseTarget(null); setOperationError(""); }} confirm={() => void useAutomaticAbility()} />}
+      {automaticDetail && <AutomaticFeatureDetail feature={automaticDetail} close={() => setAutomaticDetail(null)} onUse={(feature) => { setAutomaticDetail(null); openAutomaticCast(feature); }} />}
     </section>
   );
+}
+
+function AutomaticFeatureGroup({ title, features, onDetail, onCast }: { title: string; features: AutomaticFeatureWithUsage[]; onDetail: (feature: AutomaticFeatureWithUsage) => void; onCast: (feature: AutomaticFeatureWithUsage) => void }) {
+  const [open, setOpen] = useState(true);
+  return <section className={`personal-feature-group ${open ? "is-open" : "is-closed"}`}><header><button className="feature-group-toggle" type="button" onClick={() => setOpen(!open)} aria-expanded={open}><span className="feature-group-chevron" aria-hidden="true" /><h3>{title}</h3><span>{features.length}</span></button></header>{open && <div className="personal-feature-list">{features.map((feature) => { const rules = feature.mechanics && typeof feature.mechanics === "object" && !Array.isArray(feature.mechanics) ? feature.mechanics as Record<string, unknown> : {}; const damage = formatDamage(rules.damageDice, rules.damageType); const usage = feature.usage; const details = [feature.category === "SPELL" ? `${feature.level || 1}º círculo` : null, damage, usage ? `${usage.current}/${usage.maximum} usos` : null, typeof rules.activation === "string" ? rules.activation : null, rules.alwaysPrepared ? "Sempre preparada" : null].filter(Boolean).join(" · "); return <article className="personal-feature-card" key={`${feature.source}-${feature.id}`}><button className="personal-feature-card-main" type="button" onClick={() => onDetail(feature)}><span className="feature-kind-icon">✦</span><span className="personal-feature-card-body"><span className="personal-feature-card-heading"><b>{feature.name}</b><small>{feature.source}{feature.acquisitionLevel ? ` · nível ${feature.acquisitionLevel}` : ""}</small></span><span className="personal-feature-card-meta">{details || "Passiva"}</span></span><span className="feature-card-chevron" aria-hidden="true" /></button>{(feature.category === "SPELL" || feature.category === "CANTRIP" || usage) && <button type="button" className="spell-cast-quick" onClick={() => onCast(feature)} disabled={Boolean(usage && usage.current <= 0)}>{feature.category === "ABILITY" ? "Utilizar" : "Conjurar"}</button>}</article>; })}</div>}</section>;
+}
+
+function AutomaticFeatureDetail({ feature, close, onUse }: { feature: AutomaticFeatureWithUsage; close: () => void; onUse: (feature: AutomaticFeatureWithUsage) => void }) {
+  const rules = feature.mechanics && typeof feature.mechanics === "object" && !Array.isArray(feature.mechanics) ? feature.mechanics as Record<string, unknown> : {};
+  const fields: Array<[string, string | null]> = [["Origem", feature.source], [feature.category === "SPELL" || feature.category === "CANTRIP" ? "Círculo da magia" : "Nível de aquisição", feature.category === "SPELL" || feature.category === "CANTRIP" ? `${feature.level || 0}º círculo` : feature.acquisitionLevel ? String(feature.acquisitionLevel) : null], [feature.category === "SPELL" || feature.category === "CANTRIP" ? "Nível de aquisição" : "Ativação", feature.category === "SPELL" || feature.category === "CANTRIP" ? feature.acquisitionLevel ? String(feature.acquisitionLevel) : null : typeof rules.activation === "string" ? rules.activation : "Passiva"], ["Dano", formatDamage(rules.damageDice, rules.damageType)], ["Área", typeof rules.area === "string" ? rules.area : null], ["Teste de resistência", typeof rules.saveAbility === "string" ? rules.saveAbility : null], ["Classe de dificuldade", rules.saveDc ? String(rules.saveDc) : null], ["Usos", feature.usage ? `${feature.usage.current}/${feature.usage.maximum}` : typeof rules.maxUses === "number" ? `${rules.maxUses}/${rules.maxUses}` : null], ["Recuperação", typeof rules.recovery === "string" ? rules.recovery : null], ["Alcance", formatRange(rules.range)], ["Duração", formatDuration(rules.duration)], ["Componentes", formatComponents(rules as unknown as Rules)], ["Preparação", rules.alwaysPrepared ? "Sempre preparada" : null], ["Bônus de cura", typeof rules.healingBonus === "string" ? `+${rules.healingBonus}` : null]];
+  const usable = feature.category === "ABILITY" && Boolean(feature.usage);
+  return <div className="personal-feature-modal-backdrop"><section className="personal-feature-detail-modal" role="dialog" aria-modal="true" aria-labelledby="automatic-feature-title"><header><div><p className="library-rubric">{feature.category === "SPELL" ? "MAGIA" : feature.category === "CANTRIP" ? "TRUQUE" : "HABILIDADE"}</p><h2 id="automatic-feature-title">{feature.name}</h2></div><button className="personal-feature-close" type="button" onClick={close}>×</button></header><div className="feature-detail-body"><p className="feature-detail-description">{feature.description}</p><div className="feature-detail-properties">{fields.filter(([, value]) => value).map(([label, value]) => <span key={label}><small>{label}</small><b>{value}</b></span>)}</div>{typeof rules.effect === "string" && <div className="feature-detail-effect"><small>Efeito</small><p>{rules.effect}</p></div>}</div><footer>{(feature.category === "SPELL" || feature.category === "CANTRIP" || usable) && <button className="personal-feature-save" type="button" onClick={() => onUse(feature)} disabled={Boolean(feature.usage && feature.usage.current <= 0)}>{feature.category === "ABILITY" ? "Utilizar habilidade" : "Conjurar"}</button>}<button className="personal-feature-cancel" type="button" onClick={close}>Fechar</button></footer></section></div>;
 }
 function FeatureGroup({
   title,
@@ -695,7 +691,7 @@ function FeatureGroup({
 }) {
   const [open, setOpen] = useState(true);
   return (
-    <section className="personal-feature-group">
+    <section className={`personal-feature-group ${open ? "is-open" : "is-closed"}`}>
       <header>
         <button
           className="feature-group-toggle"
@@ -703,7 +699,7 @@ function FeatureGroup({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <span>{open ? "⌄" : "›"}</span>
+          <span className="feature-group-chevron" aria-hidden="true" />
           <h3>{title}</h3>
           <span>{items.length}</span>
         </button>
@@ -736,6 +732,7 @@ function FeatureGroup({
                     {item.catalogEntry.ritual && <i>Ritual</i>}
                   </span>
                 </span>
+                <span className="feature-card-chevron" aria-hidden="true" />
               </button>
               {item.catalogEntry.kind === "SPELL" &&
                 item.catalogEntry.level !== 0 && (
@@ -777,12 +774,20 @@ function FeatureGroup({
   );
 }
 
-function CastModal({ assignment, slots, castType, setCastType, selectedSlotId, setSelectedSlotId, replaceConcentration, concentration, busy, error, close, cast, characterClass }: { assignment: Assignment; slots: SpellSlot[]; castType: "NORMAL" | "RITUAL"; setCastType: (value: "NORMAL" | "RITUAL") => void; selectedSlotId: string | null; setSelectedSlotId: (value: string | null) => void; replaceConcentration: boolean; concentration: Concentration; busy: boolean; error: string; close: () => void; cast: () => void; characterClass: string | null }) {
+function CastModal({ assignment, slots, castType, setCastType, selectedSlotId, setSelectedSlotId, replaceConcentration, concentration, busy, error, close, cast, characterClass, summary }: { assignment: Assignment; slots: SpellSlot[]; castType: "NORMAL" | "RITUAL"; setCastType: (value: "NORMAL" | "RITUAL") => void; selectedSlotId: string | null; setSelectedSlotId: (value: string | null) => void; replaceConcentration: boolean; concentration: Concentration; busy: boolean; error: string; close: () => void; cast: () => void; characterClass: string | null; summary: SpellcastingSummary | null }) {
   const entry = assignment.catalogEntry;
   const rules = rulesOf(entry);
   const ritual = ritualAllowed(characterClass, entry, rules);
   const compatible = entry.level ? slots.filter((slot) => slot.current > 0 && slot.level >= (entry.level || 0) && (slot.pact ? characterClass?.toLocaleLowerCase("pt-BR").includes("brux") : true)) : [];
-  return <div className="personal-feature-modal-backdrop"><section className="personal-feature-detail-modal spell-cast-modal" role="dialog" aria-modal="true" aria-labelledby="spell-cast-title"><header><div><p className="library-rubric">{entry.level === 0 ? "TRUQUE" : `MAGIA · NÍVEL ${entry.level}`}</p><h2 id="spell-cast-title">{entry.name}</h2><small>{entry.school || "Conjuração"}</small></div><button className="personal-feature-close" type="button" onClick={close}>×</button></header><div className="feature-detail-body"><p className="feature-detail-description">{entry.description}</p><div className="feature-detail-properties"><span><small>Tempo</small><b>{entry.activation || "Não informado"}{castType === "RITUAL" ? " + 10 minutos" : ""}</b></span><span><small>Alcance</small><b>{entry.range || "Não informado"}</b></span><span><small>Duração</small><b>{entry.duration || "Instantânea"}</b></span><span><small>Componentes</small><b>{rules.components || "Não informado"}</b></span></div>{rules.effect && <div className="feature-detail-effect"><small>Efeito</small><p>{rules.effect}</p></div>}{rules.materialCost && <p className="casting-warning">Componente material com custo: {rules.materialCost}{rules.materialConsumed === "true" ? " · consumido" : ""}.</p>}<div className="cast-options"><label>Forma de conjuração<select value={castType} onChange={(event) => setCastType(event.target.value as "NORMAL" | "RITUAL")}><option value="NORMAL">Normal{entry.level ? " · consome espaço" : ""}</option>{ritual && entry.level !== 0 && <option value="RITUAL">Ritual · sem consumo, +10 minutos</option>}</select></label>{castType === "NORMAL" && entry.level !== 0 && <label>Espaço<select value={selectedSlotId || ""} onChange={(event) => setSelectedSlotId(event.target.value || null)}><option value="">Selecione</option>{compatible.map((slot) => <option key={slot.id} value={slot.id}>{slot.pact ? "Magia de Pacto" : `${slot.level}º nível`} · {slot.current}/{slot.maximum}</option>)}</select></label>}</div>{concentration && entry.concentration && <p className="casting-warning">Substituir concentração? A concentração atual em <b>{concentration.spellName}</b> será encerrada ao confirmar.</p>}{replaceConcentration && <p className="casting-warning">Confirme novamente para substituir a concentração ativa.</p>}{error && <p className="form-error" role="alert">{error}</p>}</div><footer><button className="personal-feature-cancel" type="button" onClick={close} disabled={busy}>Cancelar</button><button className="personal-feature-save" type="button" onClick={cast} disabled={busy || (castType === "NORMAL" && entry.level !== 0 && !selectedSlotId)}>{busy ? "Conjurando…" : "Confirmar conjuração"}</button></footer></section></div>;
+  const selectedSlot = slots.find((slot) => slot.id === selectedSlotId);
+  const effect = selectedSlot && entry.level ? spellCastEffect(entry, entry.level, selectedSlot.level, summary?.modifier ?? null) : null;
+  const hasRitualChoice = ritual && entry.level !== 0;
+  return <div className="personal-feature-modal-backdrop"><section className="personal-feature-detail-modal spell-cast-modal" role="dialog" aria-modal="true" aria-labelledby="spell-cast-title"><header><div><p className="library-rubric">{entry.level === 0 ? "TRUQUE" : `MAGIA · ${entry.level}º CÍRCULO`}</p><h2 id="spell-cast-title">{entry.name}</h2></div><button className="personal-feature-close" type="button" onClick={close}>×</button></header><div className="feature-detail-body"><p className="feature-detail-description">{entry.description}</p><div className="feature-detail-properties"><span><small>Tempo</small><b>{entry.activation || "Não informado"}{castType === "RITUAL" ? " + 10 minutos" : ""}</b></span><span><small>Alcance</small><b>{formatRange(entry.range) || "Não informado"}</b></span><span><small>Duração</small><b>{formatDuration(entry.duration) || "Instantânea"}</b></span><span><small>Componentes</small><b>{formatComponents(rules) || "Não informado"}</b></span></div>{rules.effect && <div className="feature-detail-effect"><small>Efeito</small><p>{rules.effect}</p></div>}{effect && <div className="feature-detail-effect"><small>Efeito no espaço selecionado</small><p>{effect.text}</p></div>}{rules.materialCost && <p className="casting-warning">Componente material com custo: {rules.materialCost}{rules.materialConsumed === "true" ? " · consumido" : ""}.</p>}<div className="cast-options">{hasRitualChoice && <label>Forma de conjuração<select value={castType} onChange={(event) => setCastType(event.target.value as "NORMAL" | "RITUAL")}><option value="NORMAL">Normal · consome espaço</option><option value="RITUAL">Ritual · sem consumo, +10 minutos</option></select></label>}{castType === "NORMAL" && entry.level !== 0 && <label>Espaço<select value={selectedSlotId || ""} onChange={(event) => setSelectedSlotId(event.target.value || null)}><option value="">Selecione</option>{compatible.map((slot) => <option key={slot.id} value={slot.id}>{slot.pact ? "Magia de Pacto" : `${slot.level}º círculo`} · {slot.current}/{slot.maximum}</option>)}</select></label>}</div>{concentration && entry.concentration && <p className="casting-warning">Substituir concentração? A concentração atual em <b>{concentration.spellName}</b> será encerrada ao confirmar.</p>}{replaceConcentration && <p className="casting-warning">Confirme novamente para substituir a concentração ativa.</p>}{error && <p className="form-error" role="alert">{error}</p>}</div><footer><button className="personal-feature-cancel" type="button" onClick={close} disabled={busy}>Cancelar</button><button className="personal-feature-save" type="button" onClick={cast} disabled={busy || (castType === "NORMAL" && entry.level !== 0 && !selectedSlotId)}>{busy ? "Conjurando…" : "Confirmar conjuração"}</button></footer></section></div>;
+}
+
+function AbilityUseModal({ feature, busy, error, close, confirm }: { feature: AutomaticFeatureWithUsage; busy: boolean; error: string; close: () => void; confirm: () => void }) {
+  const usage = feature.usage;
+  return <div className="personal-feature-modal-backdrop"><section className="personal-feature-detail-modal" role="dialog" aria-modal="true" aria-labelledby="ability-use-title"><header><div><p className="library-rubric">HABILIDADE UTILIZÁVEL</p><h2 id="ability-use-title">{feature.name}</h2></div><button className="personal-feature-close" type="button" onClick={close}>×</button></header><div className="feature-detail-body"><p>{feature.description}</p><p className="casting-warning">Usos disponíveis: <b>{usage ? `${usage.current}/${usage.maximum}` : "não limitado"}</b>{usage?.recoveryRule ? ` · Recuperação: ${String(usage.recoveryRule)}` : ""}</p>{error && <p className="form-error" role="alert">{error}</p>}</div><footer><button className="personal-feature-cancel" type="button" onClick={close} disabled={busy}>Cancelar</button><button className="personal-feature-save" type="button" onClick={confirm} disabled={busy || Boolean(usage && usage.current <= 0)}>{busy ? "Utilizando…" : "Utilizar habilidade"}</button></footer></section></div>;
 }
 function Detail({
   assignment,
@@ -811,11 +816,10 @@ function Detail({
               {e.kind === "SPELL"
                 ? e.level === 0
                   ? "TRUQUE"
-                  : `MAGIA · NÍVEL ${e.level}`
+                  : `MAGIA · ${e.level}º CÍRCULO`
                 : e.kind}
             </p>
             <h2>{e.name}</h2>
-            <small>{e.source}</small>
           </div>
           <button
             className="personal-feature-close"
@@ -829,11 +833,13 @@ function Detail({
           <p className="feature-detail-description">{e.description}</p>
           <div className="feature-detail-properties">
             {[
+              ["Círculo da magia", e.kind === "SPELL" && e.level !== 0 ? `${e.level}º círculo` : null],
+              ["Nível de aquisição", e.kind === "SPELL" ? null : null],
               ["Escola", e.school],
               ["Ativação", e.activation],
-              ["Alcance", e.range],
-              ["Duração", e.duration],
-              ["Componentes", rules.components],
+              ["Alcance", formatRange(e.range)],
+              ["Duração", formatDuration(e.duration)],
+              ["Componentes", formatComponents(rules)],
               ["Teste", rules.save],
               ["Efeito", rules.effect],
               ["Escalonamento", rules.scaling],
@@ -1148,103 +1154,6 @@ function RecordForm({
               : editing
                 ? "Salvar alterações"
                 : "Criar registro"}
-          </button>
-        </footer>
-      </section>
-    </div>
-  );
-}
-function Library({
-  entries,
-  query,
-  setQuery,
-  assignments,
-  busy,
-  close,
-  link,
-}: {
-  entries: Entry[];
-  query: string;
-  setQuery: (value: string) => void;
-  assignments: Assignment[];
-  busy: boolean;
-  close: () => void;
-  link: (entry: Entry) => Promise<void>;
-}) {
-  const visible = entries.filter((entry) =>
-    entry.name.toLowerCase().includes(query.toLowerCase()),
-  );
-  return (
-    <div className="personal-feature-modal-backdrop">
-      <section
-        className="personal-feature-detail-modal library-picker"
-        role="dialog"
-        aria-modal="true"
-      >
-        <header>
-          <div>
-            <p className="library-rubric">CATÁLOGO DA CAMPANHA</p>
-            <h2>Adicionar da biblioteca</h2>
-          </div>
-          <button
-            className="personal-feature-close"
-            type="button"
-            onClick={close}
-          >
-            ×
-          </button>
-        </header>
-        <div className="feature-detail-body">
-          <label className="personal-feature-search">
-            <span>⌕</span>
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por nome"
-            />
-          </label>
-          {visible.length ? (
-            visible.map((entry) => (
-              <article className="library-picker-row" key={entry.id}>
-                <div>
-                  <b>{entry.name}</b>
-                  <small>
-                    {entry.kind === "SPELL"
-                      ? entry.level === 0
-                        ? "Truque"
-                        : `Magia · nível ${entry.level}`
-                      : entry.kind}
-                  </small>
-                </div>
-                <button
-                  className="personal-feature-save"
-                  type="button"
-                  disabled={
-                    busy ||
-                    assignments.some(
-                      (item) => item.catalogEntry.id === entry.id,
-                    )
-                  }
-                  onClick={() => void link(entry)}
-                >
-                  {assignments.some((item) => item.catalogEntry.id === entry.id)
-                    ? "Já vinculada"
-                    : "Adicionar"}
-                </button>
-              </article>
-            ))
-          ) : (
-            <p>Nenhuma entrada disponível.</p>
-          )}
-        </div>
-        <footer>
-          <button
-            className="personal-feature-cancel"
-            type="button"
-            onClick={close}
-          >
-            Fechar
           </button>
         </footer>
       </section>

@@ -85,9 +85,15 @@ export async function createCharacter(actorId: string, campaignId: string, input
   if (!ownerMembership?.isActive) throw new Error("CHARACTER_OWNER_NOT_LINKED");
   await validateCharacterRuleRefs(input, input.level);
   return prisma.$transaction(async (tx) => {
+    const level = input.level;
     const { features = [], baseStats = {}, overrides = {}, speciesRuleId, speciesOptionId, classRuleId, subclassRuleId, backgroundRuleId, alignmentRuleId, ruleChoices, ...identity } = input;
     const baseOverrides = overrides && typeof overrides === "object" && !Array.isArray(overrides) ? overrides as Record<string, Prisma.InputJsonValue> : {};
     const character = await tx.character.create({ data: { ...identity, campaignId, baseStats, overrides: { ...baseOverrides, ...(ruleChoices ? { ruleChoices } : {}) } as Prisma.InputJsonValue, speciesRuleId: speciesRuleId || null, speciesOptionId: speciesOptionId || null, classRuleId: classRuleId || null, subclassRuleId: subclassRuleId || null, backgroundRuleId: backgroundRuleId || null, alignmentRuleId: alignmentRuleId || null, features: { create: features.map((feature, sortOrder) => ({ ...feature, sortOrder })) } } });
+    if (classRuleId) {
+      const ruleClass = await tx.ruleClass.findUnique({ where: { id: classRuleId }, select: { spellSlotProgressions: { where: { level }, select: { spellLevel: true, slots: true, pact: true } } } });
+      const resources = (ruleClass?.spellSlotProgressions || []).filter((slot) => slot.slots > 0).map((slot) => ({ kind: `SPELL_${slot.pact ? "PACT_" : ""}SLOT_${slot.spellLevel}`, current: slot.slots, maximum: slot.slots, recoveryRule: slot.pact ? ["short", "long"] as Prisma.InputJsonValue : "long" as Prisma.InputJsonValue }));
+      if (resources.length) await tx.characterResource.createMany({ data: resources.map((resource) => ({ ...resource, characterId: character.id })) });
+    }
     await tx.auditEvent.create({ data: { campaignId, actorUserId: actorId, entityType: "Character", entityId: character.id, action: "CHARACTER_CREATED", afterData: { name: character.name, ownerUserId: character.ownerUserId } } });
     return character;
   });
