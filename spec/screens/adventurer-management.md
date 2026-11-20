@@ -1,7 +1,7 @@
 # Gerenciamento de aventureiros
 
 > Estado: atual
-> Última atualização: 2026-11-16
+> Última atualização: 2026-11-20
 > Item mais recente: [PER-056](../../tasks/MODULE-PERSONAGEM.md#per-056)
 
 ## Identificação
@@ -32,6 +32,7 @@ A tela lista um cartão por ficha; quando o jogador ainda não possui ficha, mos
 - A ficha é uma entidade separada da conta. A ação “Criar ficha” abre o shell completo da ficha, preserva o jogador do card como contexto somente leitura e só persiste no envio final; após salvar, redireciona para a ficha criada.
 - Durante a criação, nome, espécie, classe e nível atualizam o cabeçalho imediatamente; os seis atributos usam o modificador central pela fórmula `Math.floor((valor - 10) / 2)`. A identidade usa duas colunas em desktop e uma em telas menores, e o botão de criação permanece visível no rodapé compacto, alinhado à direita e consistente com os modais aprovados. Não são exibidos avisos auxiliares sobre vínculo automático ou cálculos internos.
 - Excluir ficha exige confirmação explícita com o nome do personagem. A operação remove a ficha e dependências em cascade, limpa referências de imagens antes da remoção e preserva a conta e o vínculo do jogador.
+- O modal de exclusão usa o mesmo padrão dos modais recentes: identificador `EXCLUSÃO DE FICHA`, título serifado, descrição única, ação secundária `Cancelar` e ação destrutiva `Excluir ficha`. Escape e fechamento devolvem o foco ao botão de origem quando não há operação em andamento. A exclusão limpa attachments e instâncias exclusivas, desacopla tokens e remove a ficha em uma transação; erro do backend mantém o modal aberto.
 
 ## Dados e autorização
 
@@ -43,6 +44,12 @@ A tela lista um cartão por ficha; quando o jogador ainda não possui ficha, mos
 
 Ao criar, o jogador é validado novamente como membro PLAYER ativo da campanha no servidor. O formulário não usa autosave antes de existir `characterId`; os editores operacionais são abertos na ficha persistida.
 Falhas de criação preservam os valores controlados e exibem mensagem; submissões repetidas ficam bloqueadas enquanto a ação está pendente.
+
+No equipamento, o modal de uma instância lê os atributos mecânicos da definição `ItemTemplate` associada. Configurações novas usam o JSON versionado do Arsenal (por exemplo, `weapon.damage` e `weapon.damageType`) e definições antigas continuam suportadas pelo formato plano. Quantidade, localização, equipamento e demais estado individual permanecem somente em `ItemInstance`; o modal não cria snapshots desses dados.
+
+Entre a descrição e o estado individual, o modal exibe a seção compacta **Propriedades** apenas quando a definição possui atributos mecânicos aplicáveis. Armas mostram dano, tipo e empunhadura; armaduras mostram CA destacada, tipo, Força mínima, Furtividade e Destreza quando cadastrados; escudos mostram bônus de CA. Campos vazios não aparecem.
+
+Na Mochila, cada miniatura ocupa uma área interna reservada acima do nome do item. A arte é centralizada e usa `object-fit: contain`, com respiro proporcional para preservar a imagem inteira em armas, armaduras, poções e outros formatos, sem alterar as dimensões do card, a quantidade ou os indicadores de equipamento.
 
 ## Requisitos de qualidade
 
@@ -63,3 +70,6 @@ Falhas de criação preservam os valores controlados e exibem mensagem; submiss�
 | 2026-11-16 | PER-052 | Fluxos de vínculo, criação, criação de ficha e exclusão confirmada documentados. |
 | 2026-11-16 | PER-053 | Modal de vinculação alinhado aos tokens visuais dos modais de ficha e conjuração. |
 | 2026-11-16 | PER-056 | Criação de personagem refinada: avisos redundantes removidos, campos alinhados e ações compactadas no padrão visual dos modais. |
+| 2026-11-20 | ARS-009 | Detalhes do inventário passam a projetar os atributos versionados da definição do Arsenal, sem duplicá-los na instância. |
+| 2026-11-20 | ARS-010 | Miniaturas da Mochila passam a ter contenção proporcional e margem interna. |
+| 2026-11-20 | ARS-011 | Modal do inventário passa a exibir propriedades estruturadas de armas, armaduras e escudos. |

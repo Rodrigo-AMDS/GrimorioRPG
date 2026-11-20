@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { conflictingEquipmentSlots, updateEquippedItems } from "@/lib/equipment-state";
 import { canonicalEquipmentSlot, equipmentActionLabel, equipmentLocationLabel, isCompatibleEquipmentSlot, itemEquipmentSlots } from "@/lib/equipment-rules";
 import type { WeightSummary } from "@/lib/inventory-weight";
+import { itemTemplateDisplayConfig } from "@/lib/item-template-display";
 
 type Item = {
   id: string;
@@ -86,12 +87,7 @@ const slotLabel: Record<string, string> = {
   SECONDARY_OFF: "conjunto secundário · mão 2",
   SECONDARY_TWO_HANDS: "conjunto secundário · duas mãos",
 };
-const configOf = (item: Item) =>
-  item.effectsConfig &&
-  typeof item.effectsConfig === "object" &&
-  !Array.isArray(item.effectsConfig)
-    ? (item.effectsConfig as Record<string, unknown>)
-    : {};
+const configOf = (item: Item) => itemTemplateDisplayConfig(item.effectsConfig);
 const mechanicLabel: Record<string, string> = {
   MAIN_HAND: "Uma mão",
   TWO_HANDS: "Duas mãos",
@@ -120,6 +116,48 @@ const rangeText = (config: Record<string, unknown>) => {
   if (normal == null && maximum == null) return null;
   if (maximum != null && normal != null) return `${rangePart(normal)} / ${rangePart(maximum)}`;
   return normal != null ? rangePart(normal) : rangePart(maximum);
+};
+type ItemProperty = { label: string; value: string; primary?: boolean };
+const propertyText = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+const mechanicsOf = (item: Item): ItemProperty[] => {
+  const config = configOf(item);
+  const category = propertyText(config.category);
+  const damage = propertyText(config.damage);
+  const damageType = propertyText(config.damageType);
+  const properties = propertyText(config.properties);
+  const grip = propertyText(config.grip || config.slot);
+
+  if (item.kind === "WEAPON") return [
+    ...(damage ? [{ label: "Dano", value: [damage, damageType].filter(Boolean).join(" · "), primary: true }] : []),
+    ...(properties ? [{ label: "Propriedades", value: properties }] : []),
+    ...(grip ? [{ label: "Empunhadura", value: localizedMechanic(grip) }] : []),
+  ];
+
+  if (category === "SHIELD") {
+    const bonus = propertyText(config.shieldArmorClassBonus);
+    return [
+      ...(bonus ? [{ label: "Bônus de CA", value: `+${bonus}`, primary: true }] : []),
+      ...(properties ? [{ label: "Propriedades", value: properties }] : []),
+    ];
+  }
+
+  if (category === "ARMOR" || item.kind === "ARMOR") {
+    const armorClass = propertyText(config.armorClass);
+    const armorCategory = propertyText(config.armorCategory);
+    const strength = propertyText(config.armorStrengthRequirement);
+    const dexterity = propertyText(config.armorDexterityMode);
+    const stealth = config.armorStealthDisadvantage === true;
+    return [
+      ...(armorClass ? [{ label: "Classe de Armadura", value: armorClass, primary: true }] : []),
+      ...(armorCategory ? [{ label: "Tipo", value: `Armadura ${armorCategory.toLocaleLowerCase("pt-BR")}` }] : []),
+      ...(strength ? [{ label: "Força mínima", value: strength }] : []),
+      ...(stealth ? [{ label: "Furtividade", value: "Desvantagem" }] : []),
+      ...(dexterity ? [{ label: "Destreza", value: dexterity }] : []),
+    ];
+  }
+
+  return [];
 };
 const slotIcon = (id: string) => (
   <svg className="slot-glyph" viewBox="0 0 32 32" aria-hidden="true">
@@ -408,6 +446,7 @@ export function EquipmentBoard({
   const inspectedItem = catalogDetail || selected;
   const isCatalogInspection = Boolean(catalogDetail);
   const isDocument = inspectedItem?.kind === "DOCUMENT";
+  const inspectedProperties = inspectedItem ? mechanicsOf(inspectedItem) : [];
   const isActiveEquipment = (item: Item) => {
     if (!item.equippedSlot) return false;
     if (!item.equippedSlot.startsWith("PRIMARY_") && !item.equippedSlot.startsWith("SECONDARY_")) {
@@ -848,6 +887,18 @@ export function EquipmentBoard({
               </small>
               <h3>{inspectedItem.name}</h3>
               <p>{inspectedItem.description || "Sem descrição do Mestre."}</p>
+              {inspectedProperties.length > 0 && (
+                <section className="inspection-properties" aria-label="Propriedades">
+                  <small>Propriedades</small>
+                  <div>
+                    {inspectedProperties.map((property) => (
+                      <dl className={property.primary ? "inspection-property inspection-property--primary" : "inspection-property"} key={property.label}>
+                        <dt>{property.label}</dt><dd>{property.value}</dd>
+                      </dl>
+                    ))}
+                  </div>
+                </section>
+              )}
               {!isCatalogInspection && <div className="item-stats">
                 <b>Localização</b><span>{equipmentLocationLabel(inspectedItem.equippedSlot)}</span>
                 <b>Estado</b><span>{inspectedItem.equippedSlot ? "Equipado" : "Na mochila"}</span>
@@ -857,24 +908,6 @@ export function EquipmentBoard({
                 {typeof configOf(inspectedItem).requirements === "string" ? <><b>Requisitos</b><span>{String(configOf(inspectedItem).requirements)}</span></> : null}
               </div>}
               {isCatalogInspection && typeof configOf(inspectedItem).weight === "number" ? <div className="item-stats"><b>Peso unitário</b><span>{String(configOf(inspectedItem).weight)} lb</span>{rangeText(configOf(inspectedItem)) ? <><b>Alcance</b><span>{rangeText(configOf(inspectedItem))}</span></> : null}</div> : null}
-              {inspectedItem.kind === "WEAPON" && (
-                <div className="item-stats">
-                  <b>Dano</b>
-                  <span>
-                    {String(configOf(inspectedItem).damage || "Não definido")}{" "}
-                    {configOf(inspectedItem).damageType
-                      ? `· ${String(configOf(inspectedItem).damageType)}`
-                      : ""}
-                  </span>
-                  {Boolean(configOf(inspectedItem).properties) && (
-                    <>
-                      <b>Propriedades</b>
-                      <span>{String(configOf(inspectedItem).properties)}</span>
-                    </>
-                  )}
-                  {Boolean(configOf(inspectedItem).grip || configOf(inspectedItem).slot) && <><b>Empunhadura</b><span>{localizedMechanic(configOf(inspectedItem).grip || configOf(inspectedItem).slot)}</span></>}
-                </div>
-              )}
               {inspectedItem.kind === "CONSUMABLE" && (
                 <div className="item-stats">
                   <b>Efeito</b>
