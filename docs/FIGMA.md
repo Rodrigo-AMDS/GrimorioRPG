@@ -1,8 +1,12 @@
 # Figma — Fonte visual
 
+> **Status de sincronização em 16/10/2026:** o usuário confirmou que o arquivo está desatualizado em relação à plataforma. Até a conclusão das tasks de paridade, a interface implementada e as specs atuais são a referência visual do que existe; o Figma não deve sobrescrever decisões já presentes no código sem comparação e aprovação.
+
 Arquivo principal: https://www.figma.com/design/c5rmjZ7rf3n6iw5VkWpFbg
 
 O design inclui 41 telas principais e páginas auxiliares de Design System, Fluxos de Navegação, Estados e Transições, Formulários e Validações, Arquitetura Técnica e Modelo Relacional. Essas telas são **protótipos visuais editáveis**, não um sistema funcional.
+
+O Figma permanece como referência visual aprovada quando houver acesso ao arquivo, mas não há tasks de sincronização neste backlog.
 
 Referências:
 - Biblioteca dos Mundos (Mestre): https://www.figma.com/design/c5rmjZ7rf3n6iw5VkWpFbg?node-id=1-2

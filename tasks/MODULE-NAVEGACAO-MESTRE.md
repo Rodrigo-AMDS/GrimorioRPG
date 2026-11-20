@@ -4,11 +4,11 @@
 
 ## Resumo
 
-- Planejadas: 2
+- Planejadas: 0
 - Em andamento: 0
-- Em validação: 0
+- Em validação: 1
 - Bloqueadas: 0
-- Concluídas: 1
+- Concluídas: 3
 
 <a id="nav-001"></a>
 ## [x] NAV-001 — Unificar a sidebar do Mestre
@@ -53,3 +53,20 @@
 - **Revisão lógica:** a sidebar recebe dados da campanha após a autorização na rota; todos os links continuam escopados ao `campaignId`. O rodapé usa o usuário da sessão e a ação existente de encerrar sessão. Falha de armazenamento local pode impedir a preferência, sem afetar a navegação; foco, nomes acessíveis e saída permanecem disponíveis nos dois estados. O conteúdo principal usa a coluna correspondente a 312 ou 72 px.
 - **Fluxo para validação:** a 100% de zoom, abrir campanha, ficha e Arsenal; conferir a marca vertical, moldura e rodapé da imagem 2; recolher e expandir, navegar entre rotas para conferir persistência; testar foco, tooltips, saída e 390 px. Capturar os dois estados para comparação antes do aceite.
 - **Commit:** `feat(navigation): reconstrói sidebar do Grimório`.
+
+<a id="nav-004"></a>
+## [ ] NAV-004 — Ajustar dimensionamento e acabamento da sidebar
+
+- **Status:** Em validação
+- **Origem:** refinamentos finais enviados pelo usuário em 13/11/2026.
+- **Specs afetadas:** `spec/system/master-navigation.md`.
+- **Objetivo:** reduzir a largura e os espaçamentos da sidebar expandida, mantendo todos os destinos visíveis em resoluções desktop convencionais.
+- **Escopo:** largura aproximada de 260–280 px, itens de 40–44 px, ícones padronizados, rodapé respirado, rolagem apenas como fallback em telas menores e funcionamento do recolhimento/expansão.
+- **Não inclui:** reconstruir a sidebar, alterar rotas, autorização, conteúdo, marca, paleta ou identidade visual aprovada.
+- **Critérios de aceite:** todos os itens ficam visíveis sem rolagem em 1366×768, 1440×900 e 1920×1080; conteúdo acompanha a largura; modo recolhido e expandido continuam acessíveis.
+- **Implementação:** a sidebar expandida passou a usar 272 px, a marca e os itens receberam espaçamentos compactos, os links usam 41 px mínimos e os ícones compartilham dimensão e tonalidade. O rodapé mantém separação própria e o modo recolhido/responsivo foi preservado.
+- **Revisão lógica:** a mudança atua somente na apresentação; os links continuam escopados ao `campaignId`, `aria-current`, rótulos acessíveis, botão de recolhimento, sessão e logout não foram alterados. O conteúdo principal acompanha a coluna de 272 px no expandido e 72 px no recolhido. Em telas pequenas, a rolagem permanece disponível como fallback.
+- **Verificações:** `npx tsc --noEmit` (passou); `npm test -- --run` (5 arquivos, 10 testes passaram); `git diff --check` (passou). A conferência visual autenticada em 100% de zoom e nas resoluções solicitadas ficou pendente porque o navegador controlável não tinha sessão de Mestre e a janela Opera existente não pôde ser inspecionada com segurança.
+- **Fluxo para validação:** conferir a sidebar expandida e recolhida em 100% de zoom nas três resoluções e em 390 px, incluindo navegação, foco e todos os itens.
+- **Validação do usuário:** pendente para a conferência final desta rodada.
+- **Commit:** a definir após aceite.

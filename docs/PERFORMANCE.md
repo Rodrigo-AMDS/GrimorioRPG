@@ -28,7 +28,7 @@ O estado de carregamento adicionado inicialmente foi removido depois que uma aba
 
 Nenhuma migração ou comando de alteração do banco foi executado.
 
-## Abertura progressiva da ficha — TASK-20261016-character-open-performance
+## Abertura progressiva da ficha — PER-002
 
 ### Baseline reproduzível
 

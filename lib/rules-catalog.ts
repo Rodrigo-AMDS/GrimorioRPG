@@ -9,8 +9,8 @@ const loadRuleCatalog = unstable_cache(
   async () => {
     const source = { select: sourceSelect };
     const [species, classes, backgrounds, alignments, proficiencies] = await Promise.all([
-      prisma.ruleSpecies.findMany({ where: sourceWhere, include: { options: true, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
-      prisma.ruleClass.findMany({ where: sourceWhere, include: { subclasses: true, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
+      prisma.ruleSpecies.findMany({ where: sourceWhere, include: { options: true, features: { include: { feature: true } }, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
+      prisma.ruleClass.findMany({ where: sourceWhere, include: { subclasses: true, features: { include: { feature: true } }, progressions: true, spellSlotProgressions: true, spellcastingProfiles: true, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
       prisma.ruleBackground.findMany({ where: sourceWhere, include: { proficiencies: { include: { proficiency: true } }, features: { include: { feature: true } }, choiceGroups: { include: { options: true } }, source }, orderBy: { name: "asc" } }),
       prisma.ruleAlignment.findMany({ where: sourceWhere, include: { source }, orderBy: { name: "asc" } }),
       prisma.ruleProficiency.findMany({ where: sourceWhere, include: { source }, orderBy: [{ kind: "asc" }, { name: "asc" }] }),

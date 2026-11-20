@@ -1,7 +1,7 @@
 # Navegação das áreas do Mestre
 
 > Estado: em implementação
-> Última atualização: 2026-10-26
+> Última atualização: 2026-11-13
 > Itens relacionados: [consistência da sidebar](../../tasks/MODULE-NAVEGACAO-MESTRE.md#nav-001) e [sidebar recolhível](../../tasks/MODULE-NAVEGACAO-MESTRE.md#nav-002)
 
 ## Objetivo
@@ -21,7 +21,9 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 - Página da campanha, ficha do personagem, criação de personagem, Arsenal, Bestiário, Cartografia, Crônicas, Sessões e Configurações usam o mesmo shell compartilhado.
 - A área ativa deve continuar identificável nos dois modos sem depender apenas de cor.
 - A mudança de rota não deve fazer a sidebar trocar de largura, estilo ou estado inesperadamente.
-- Ao abrir um jogador sem ficha, a criação contextual mantém o layout do arquivo da campanha e pré-seleciona o jogador responsável; a lista contém somente jogadores ativos da campanha.
+- No modo expandido, a sidebar usa aproximadamente 272 px; os itens de navegação têm cerca de 41 px de altura e todos os destinos ficam visíveis em desktops convencionais sem rolagem interna. Resoluções menores podem usar rolagem como fallback.
+- Ícones decorativos mantêm dimensão e tonalidade uniformes, e o último item de navegação conserva espaço visual antes da divisória do rodapé.
+- Ao abrir um jogador sem ficha, a criação contextual mantém o layout do arquivo da campanha e pré-seleciona o jogador responsável; a lista contém somente jogadores ativos da campanha. Se um jogador possuir mais de uma ficha na campanha, cada personagem aparece como um cartão próprio, mantendo o vínculo ao mesmo usuário.
 
 ## Comportamento responsivo e recolhimento
 
@@ -57,3 +59,4 @@ A página principal da campanha usa o componente visual `campaign-rail`, com fun
 | 2026-10-16 | NAV-001 | Direção visual comum registrada; implementação pendente. |
 | 2026-10-16 | NAV-002 | Estado recolhido somente com ícones registrado; implementação pendente. |
 | 2026-11-13 | NAV-002 | Sidebar recolhível implementada com ícones, rótulos acessíveis, rota ativa e estado local à página. |
+| 2026-11-13 | NAV-004 | Sidebar expandida compactada para 272 px, com itens de 41 px, ícones uniformes e rolagem apenas como fallback. |

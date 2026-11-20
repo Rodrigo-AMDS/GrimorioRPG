@@ -1,0 +1,6 @@
+import { redirect, notFound } from "next/navigation";
+import { MasterShell } from "@/components/master-shell";
+import { ArsenalItemEditor } from "@/components/arsenal-item-editor";
+import { saveArsenalItem } from "@/app/actions/arsenal-actions";
+import { currentSession } from "@/lib/session"; import { prisma } from "@/lib/prisma"; import { requireCampaignAccess } from "@/lib/authorization";
+export default async function NewItem({params}:{params:Promise<{id:string}>}){const s=await currentSession();if(!s)redirect("/entrar");const {id}=await params;const c=await prisma.campaign.findUnique({where:{id},include:{members:{where:{userId:s.userId},select:{role:true,isActive:true}}}});if(!c)notFound();requireCampaignAccess({campaignId:id,userId:s.userId,ownerId:c.ownerId,membership:c.members[0]},"manage");const spells=await prisma.featureCatalogEntry.findMany({where:{campaignId:id,kind:"SPELL",ownerCharacterId:null},select:{id:true,name:true,level:true},orderBy:{name:"asc"}});return <MasterShell campaignId={id} campaignName={c.name} active="arsenal"><main className="main master-main"><ArsenalItemEditor campaignId={id} spells={spells} action={saveArsenalItem.bind(null,id,null)}/></main></MasterShell>}

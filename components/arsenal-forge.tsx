@@ -228,13 +228,22 @@ export function ArsenalForge({
                       </select>
                     </label>
                     <label>
+                      Alcance normal
+                      <input name="rangeNormal" defaultValue={value(config, "rangeNormal")} placeholder="Ex.: 80 ft" />
+                    </label>
+                    <label>
+                      Alcance máximo
+                      <input name="rangeMax" defaultValue={value(config, "rangeMax")} placeholder="Ex.: 320 ft" />
+                    </label>
+                    <label>
                       Empunhadura
                       <select
-                        name="slot"
-                        defaultValue={value(config, "slot") || "MAIN_HAND"}
+                        name="grip"
+                        defaultValue={value(config, "grip") || value(config, "slot") || "MAIN_HAND"}
                       >
                         <option value="MAIN_HAND">Uma mão</option>
                         <option value="TWO_HANDS">Duas mãos</option>
+                        <option value="VERSATILE">Versátil (uma ou duas mãos)</option>
                       </select>
                     </label>
                     <label className="wide">

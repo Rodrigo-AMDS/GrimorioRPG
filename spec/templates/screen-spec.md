@@ -2,7 +2,7 @@
 
 > Estado: rascunho | aprovada | atual
 > Última atualização: AAAA-MM-DD
-> Task mais recente: [TASK-ID](../../tasks/TASK-ID.md)
+> Item mais recente: `MOD-001` — ao usar o modelo, substitua pelo link para o item real em `tasks/MODULE-*.md`
 
 ## Identificação
 
@@ -52,6 +52,6 @@ Registre perguntas sem resposta, dependências externas e limitações conhecida
 
 ## Histórico
 
-| Data | Task | Mudança entregue |
+| Data | Item | Mudança entregue |
 |---|---|---|
-| AAAA-MM-DD | TASK-ID | Descrição curta |
+| AAAA-MM-DD | MOD-001 | Descrição curta |

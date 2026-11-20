@@ -26,6 +26,8 @@ import { Suspense } from "react";
 import { CharacterSheetHeader } from "@/components/character-sheet-header";
 import { CharacterAbilityGrid } from "@/components/character-ability-grid";
 import { CharacterRuleSelectors } from "@/components/character-rule-selectors";
+import { getCharacterRuleAutomation } from "@/lib/rule-automation";
+import type { AutomaticRuleFeature } from "@/lib/rule-automation";
 
 export default async function CharacterEditor({
   params,
@@ -99,11 +101,11 @@ export default async function CharacterEditor({
     }),
   ]);
   if (!character) notFound();
-  const concentrationRows = await prisma.$queryRaw<
+  const [ruleAutomation, concentrationRows] = await Promise.all([getCharacterRuleAutomation(id, characterId), prisma.$queryRaw<
     Array<{ id: string; spellName: string; startedAt: Date }>
   >(
     Prisma.sql`SELECT "id", "spellName", "startedAt" FROM "character_concentrations" WHERE "characterId" = CAST(${character.id} AS uuid) LIMIT 1`,
-  );
+  )]);
   const initialConcentration = concentrationRows[0] || null;
   const stats = (
     character.baseStats && typeof character.baseStats === "object"
@@ -127,7 +129,7 @@ export default async function CharacterEditor({
       ? (character.overrides as Record<string, unknown>)
       : {};
   const armorClass =
-    typeof sheetValues.armorClass === "number" ? sheetValues.armorClass : null;
+    typeof sheetValues.armorClass === "number" ? sheetValues.armorClass : ruleAutomation?.armorClass ?? null;
   const portraitUrl =
     character.overrides &&
     typeof character.overrides === "object" &&
@@ -153,6 +155,20 @@ export default async function CharacterEditor({
     try {
       decoded = JSON.parse(parsed.data.featuresJson);
       sheet = JSON.parse(parsed.data.sheetJson);
+      const submittedSheets = formData
+        .getAll("sheetJson")
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => {
+          try {
+            return JSON.parse(value) as Record<string, unknown>;
+          } catch {
+            return {};
+          }
+        });
+      const conditionSheet = submittedSheets.find((value) => !Array.isArray(value.equipment));
+      const equipmentSheet = submittedSheets.find((value) => Array.isArray(value.equipment));
+      if (conditionSheet) sheet = conditionSheet;
+      if (equipmentSheet) sheet.equipment = equipmentSheet.equipment;
       ruleChoices = JSON.parse(parsed.data.ruleChoicesJson);
     } catch {
       return;
@@ -163,8 +179,9 @@ export default async function CharacterEditor({
       String(
         formData.get("ruleDisplayAlignment") || formData.get("alignment") || "",
       ).trim() || null;
-    sheet.originFamily =
-      String(formData.get("originFamily") || "").trim() || null;
+    if (!("originFamily" in sheet) && typeof sheetValues.originFamily === "string") {
+      sheet.originFamily = sheetValues.originFamily;
+    }
     const persistedFeatures =
       featuresSubmitted && features.success
         ? features.data
@@ -666,11 +683,6 @@ export default async function CharacterEditor({
                     </label>
                     <CharacterRuleSelectors
                       includeLevelField
-                      familyValue={
-                        typeof sheetValues.originFamily === "string"
-                          ? sheetValues.originFamily
-                          : ""
-                      }
                       initial={{
                         species: character.species,
                         speciesRuleId: character.speciesRuleId,
@@ -710,6 +722,7 @@ export default async function CharacterEditor({
                   characterId={characterId}
                   initialConcentration={initialConcentration}
                   longRestResources={character.resources}
+                  ruleAutomation={ruleAutomation}
                 />
               </div>
               <div data-sheet-tab="equipment">
@@ -742,6 +755,7 @@ export default async function CharacterEditor({
                     campaignId={id}
                     characterId={characterId}
                     characterClass={character.className}
+                    automaticFeatures={ruleAutomation?.automaticFeatures || []}
                   />
                 </Suspense>
               </div>
@@ -886,10 +900,12 @@ async function FeaturesSection({
   campaignId,
   characterId,
   characterClass,
+  automaticFeatures,
 }: {
   campaignId: string;
   characterId: string;
   characterClass: string | null;
+  automaticFeatures: AutomaticRuleFeature[];
 }) {
   const [assignments, resources] = await Promise.all([
     prisma.characterFeatureAssignment.findMany({
@@ -913,6 +929,7 @@ async function FeaturesSection({
       campaignId={campaignId}
       characterId={characterId}
       characterClass={characterClass}
+      automaticFeatures={automaticFeatures}
       initialAssignments={assignments}
       initialResources={resources}
     />

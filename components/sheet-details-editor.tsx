@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ConditionEditor } from "@/components/condition-editor";
 import type { AbilityScores } from "@/lib/condition-rules";
+import type { CharacterRuleAutomation } from "@/lib/rule-automation";
 
 type ItemKind = "WEAPON" | "ARMOR" | "GEAR" | "DOCUMENT" | "CONSUMABLE" | "TREASURE";
 type Item = { name: string; quantity: number; description: string; equipped: boolean; kind?: ItemKind; slot?: string; imageUrl?: string; damage?: string; damageType?: string; documentUrl?: string };
@@ -10,8 +11,8 @@ type SheetDetails = { portraitUrl?: string; armorClass?: number; speed?: string;
 const clean = (value: unknown): SheetDetails => value && typeof value === "object" ? value as SheetDetails : {};
 const emptyItem = (): Item => ({ name: "", quantity: 1, description: "", equipped: false, kind: "GEAR", slot: "MOCHILA" });
 
-export function SheetDetailsEditor({ initial, mode = "condition", abilities, level, species, className, background, campaignId, characterId, initialConcentration, longRestResources }: { initial: unknown; mode?: "condition" | "equipment"; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null; campaignId?: string; characterId?: string; initialConcentration?: { spellName: string; startedAt: Date } | null; longRestResources?: Array<{ id: string; kind: string; current: number; maximum: number; recoveryRule: unknown }> }) {
-  return mode === "condition" ? <ConditionEditor initial={initial} abilities={abilities} level={level} species={species} className={className} background={background} campaignId={campaignId} characterId={characterId} initialConcentration={initialConcentration} longRestResources={longRestResources} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
+export function SheetDetailsEditor({ initial, mode = "condition", abilities, level, species, className, background, campaignId, characterId, initialConcentration, longRestResources, ruleAutomation }: { initial: unknown; mode?: "condition" | "equipment"; abilities?: AbilityScores; level?: number; species?: string | null; className?: string | null; background?: string | null; campaignId?: string; characterId?: string; initialConcentration?: { spellName: string; startedAt: Date } | null; longRestResources?: Array<{ id: string; kind: string; current: number; maximum: number; recoveryRule: unknown }>; ruleAutomation?: CharacterRuleAutomation | null }) {
+  return mode === "condition" ? <ConditionEditor initial={initial} abilities={abilities} level={level} species={species} className={className} background={background} campaignId={campaignId} characterId={characterId} initialConcentration={initialConcentration} longRestResources={longRestResources} ruleAutomation={ruleAutomation} /> : <EquipmentDetailsEditor initial={initial} mode="equipment" />;
 }
 
 function EquipmentDetailsEditor({ initial, mode = "equipment" }: { initial: unknown; mode?: "equipment" }) {

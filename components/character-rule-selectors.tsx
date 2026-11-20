@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type CatalogItem = {
   id: string;
@@ -11,17 +11,7 @@ type CatalogItem = {
   subclassLevel?: number;
   kind?: "SUBSPECIES" | "VARIANT" | "ANCESTRY";
   specializationLabel?: string | null;
-  choiceGroups?: ChoiceGroup[];
 };
-type ChoiceGroup = {
-  id: string;
-  name: string;
-  minSelections: number;
-  maxSelections: number;
-  requiredLevel: number | null;
-  options: { id: string; name: string }[];
-};
-type Detail = CatalogItem & { choiceGroups?: ChoiceGroup[] };
 
 type RuleSelectorValues = {
   species?: string | null;
@@ -42,7 +32,6 @@ type Props = {
   name?: string;
   includeLegacyFields?: boolean;
   includeLevelField?: boolean;
-  familyValue?: string;
   level?: number;
   onLevelChange?: (level: number) => void;
   onDisplayChange?: (values: {
@@ -62,12 +51,22 @@ function selectedNames(
     .join(", ");
 }
 
+const normalizeRuleId = (value: string) =>
+  value
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .replace(/^2014[-_]/, "");
+const findRuleById = (items: CatalogItem[], id: string) =>
+  items.find(
+    (item) =>
+      item.id === id || normalizeRuleId(item.id) === normalizeRuleId(id),
+  );
+
 export function CharacterRuleSelectors({
   initial = {},
   name = "",
   includeLegacyFields = true,
   includeLevelField = false,
-  familyValue = "",
   level = 1,
   onLevelChange,
   onDisplayChange,
@@ -137,37 +136,78 @@ export function CharacterRuleSelectors({
   const classes = catalog?.classes || [];
   const backgrounds = catalog?.backgrounds || [];
   const alignments = catalog?.alignments || [];
-  const selectedSpeciesDetail = species.find((item) => item.id === speciesRuleId);
-  const selectedClassDetail = classes.find((item) => item.id === classRuleId);
-  const selectedBackgroundDetail = backgrounds.find((item) => item.id === backgroundRuleId);
+  const selectedSpeciesDetail = findRuleById(species, speciesRuleId);
+  const selectedClassDetail = findRuleById(classes, classRuleId);
   const speciesOptions = selectedSpeciesDetail?.options || [];
   const subclasses = (selectedClassDetail?.subclasses || []).filter(
     (item) => (item.acquisitionLevel || 1) <= effectiveLevel,
   );
-  const choiceGroups = useMemo(
-    () =>
-      [
-        ...(selectedClassDetail?.choiceGroups || []),
-        ...(selectedBackgroundDetail?.choiceGroups || []),
-        ...(selectedSpeciesDetail?.choiceGroups || []),
-      ].filter((group) => !group.requiredLevel || group.requiredLevel <= effectiveLevel),
-    [effectiveLevel, selectedBackgroundDetail, selectedClassDetail, selectedSpeciesDetail],
-  );
-  const selectedClass = classes.find((item) => item.id === classRuleId);
-  const selectedSpecies = species.find((item) => item.id === speciesRuleId);
-  const selectedBackground = backgrounds.find(
-    (item) => item.id === backgroundRuleId,
-  );
-  const selectedAlignment = alignments.find(
-    (item) => item.id === alignmentRuleId,
-  );
+  const selectedClass = findRuleById(classes, classRuleId);
+  const selectedSpecies = findRuleById(species, speciesRuleId);
+  const selectedBackground = findRuleById(backgrounds, backgroundRuleId);
+  const selectedAlignment = findRuleById(alignments, alignmentRuleId);
+  const selectedSubclass = findRuleById(subclasses, subclassRuleId);
+  const legacyClass =
+    !selectedClass && classRuleId && initial.className
+      ? { id: classRuleId, name: initial.className }
+      : null;
+  const classValue = selectedClass?.id || legacyClass?.id || "";
+
+  useEffect(() => {
+    if (!catalog) return;
+    const persistedClass = classes.find(
+      (item) =>
+        item.id === classRuleId ||
+        normalizeRuleId(item.id) === normalizeRuleId(classRuleId),
+    );
+    if (!persistedClass && initial.className) {
+      const byLegacyName = classes.find(
+        (item) =>
+          item.name.toLocaleLowerCase("pt-BR") ===
+          initial.className?.trim().toLocaleLowerCase("pt-BR"),
+      );
+      if (byLegacyName) setClassRuleId(byLegacyName.id);
+    } else if (persistedClass && persistedClass.id !== classRuleId) {
+      setClassRuleId(persistedClass.id);
+    }
+    const persistedSubclass = classes
+      .flatMap((item) => item.subclasses || [])
+      .find(
+        (item) =>
+          item.id === subclassRuleId ||
+          normalizeRuleId(item.id) === normalizeRuleId(subclassRuleId),
+      );
+    if (persistedSubclass && persistedSubclass.id !== subclassRuleId)
+      setSubclassRuleId(persistedSubclass.id);
+  }, [catalog, classes, classRuleId, initial.className, subclassRuleId]);
 
   useEffect(() => {
     if (!catalog) return;
     const requiredSubclassLevel = selectedClass?.subclassLevel || 99;
-    if (effectiveLevel < requiredSubclassLevel || !subclasses.some((item) => item.id === subclassRuleId)) setSubclassRuleId("");
-    if (!speciesOptions.some((item) => item.id === speciesOptionId)) setSpeciesOptionId("");
-  }, [catalog, effectiveLevel, selectedClass?.subclassLevel, speciesOptionId, speciesOptions, subclassRuleId, subclasses]);
+    if (
+      selectedClassDetail &&
+      (effectiveLevel < requiredSubclassLevel ||
+        (subclasses.length > 0 &&
+          !subclasses.some((item) => item.id === subclassRuleId)))
+    )
+      setSubclassRuleId("");
+    if (
+      selectedSpeciesDetail &&
+      speciesOptions.length > 0 &&
+      !speciesOptions.some((item) => item.id === speciesOptionId)
+    )
+      setSpeciesOptionId("");
+  }, [
+    catalog,
+    effectiveLevel,
+    selectedClass?.subclassLevel,
+    selectedClassDetail,
+    selectedSpeciesDetail,
+    speciesOptionId,
+    speciesOptions,
+    subclassRuleId,
+    subclasses,
+  ]);
 
   useEffect(() => {
     onDisplayChange?.({
@@ -184,22 +224,6 @@ export function CharacterRuleSelectors({
     selectedClass?.name,
     selectedSpecies?.name,
   ]);
-
-  function updateChoice(group: ChoiceGroup, optionId: string) {
-    setChoices((current) => {
-      const selected = current[group.id] || [];
-      const next = selected.includes(optionId)
-        ? selected.filter((id) => id !== optionId)
-        : [...selected, ...(group.maxSelections === 1 ? [] : [optionId])];
-      return {
-        ...current,
-        [group.id]:
-          group.maxSelections === 1
-            ? [optionId]
-            : next.slice(0, group.maxSelections),
-      };
-    });
-  }
 
   return (
     <div className="character-rule-selectors">
@@ -247,12 +271,34 @@ export function CharacterRuleSelectors({
           />
         </>
       )}
-      <input type="hidden" name="speciesRuleId" value={speciesRuleId} />
-      <input type="hidden" name="speciesOptionId" value={speciesOptionId} />
-      <input type="hidden" name="classRuleId" value={classRuleId} />
-      <input type="hidden" name="subclassRuleId" value={subclassRuleId} />
-      <input type="hidden" name="backgroundRuleId" value={backgroundRuleId} />
-      <input type="hidden" name="alignmentRuleId" value={alignmentRuleId} />
+      <input
+        type="hidden"
+        name="speciesRuleId"
+        value={selectedSpecies?.id || speciesRuleId}
+      />
+      <input
+        type="hidden"
+        name="speciesOptionId"
+        value={
+          findRuleById(speciesOptions, speciesOptionId)?.id || speciesOptionId
+        }
+      />
+      <input type="hidden" name="classRuleId" value={classValue} />
+      <input
+        type="hidden"
+        name="subclassRuleId"
+        value={selectedSubclass?.id || subclassRuleId}
+      />
+      <input
+        type="hidden"
+        name="backgroundRuleId"
+        value={selectedBackground?.id || backgroundRuleId}
+      />
+      <input
+        type="hidden"
+        name="alignmentRuleId"
+        value={selectedAlignment?.id || alignmentRuleId}
+      />
       <input
         type="hidden"
         name="ruleChoicesJson"
@@ -279,164 +325,163 @@ export function CharacterRuleSelectors({
       <div className="character-rule-group character-rule-group--origin">
         <h3>Origem racial</h3>
         <div className="character-rule-group-fields">
-        <label>
-          Raça
-        <select
-          name="speciesSelector"
-          value={speciesRuleId}
-          onChange={(event) => {
-            setSpeciesRuleId(event.target.value);
-            setSpeciesOptionId("");
-          }}
-          disabled={!catalog}
-          aria-label={`Raça de ${name || "personagem"}`}
-        >
-          <option value="">{catalog ? "Selecione uma raça" : error ? "Catálogo indisponível" : "Carregando catálogo…"}</option>
-          {species.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        </label>
-        {speciesOptions.length > 0 && (
-        <label>
-          {speciesOptions.some((item) => item.kind === "ANCESTRY")
-            ? "Ancestralidade"
-            : "Sub-raça"}
-          <select
-            name="speciesOptionSelector"
-            value={speciesOptionId}
-            onChange={(event) => setSpeciesOptionId(event.target.value)}
-            required
-          >
-            <option value="">{catalog ? "Selecione uma opção" : "Carregando catálogo…"}</option>
-            {speciesOptions.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
+          <label>
+            Raça
+            <select
+              name="speciesSelector"
+              value={speciesRuleId}
+              onChange={(event) => {
+                setSpeciesRuleId(event.target.value);
+                setSpeciesOptionId("");
+              }}
+              disabled={!catalog}
+              aria-label={`Raça de ${name || "personagem"}`}
+            >
+              <option value="">
+                {catalog
+                  ? "Selecione uma raça"
+                  : error
+                    ? "Catálogo indisponível"
+                    : "Carregando catálogo…"}
               </option>
-            ))}
-          </select>
-        </label>
-        )}
+              {species.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {speciesOptions.length > 0 && (
+            <label>
+              {speciesOptions.some((item) => item.kind === "ANCESTRY")
+                ? "Ancestralidade"
+                : "Sub-raça"}
+              <select
+                name="speciesOptionSelector"
+                value={speciesOptionId}
+                onChange={(event) => setSpeciesOptionId(event.target.value)}
+                required
+              >
+                <option value="">
+                  {catalog ? "Selecione uma opção" : "Carregando catálogo…"}
+                </option>
+                {speciesOptions.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
       <div className="character-rule-group character-rule-group--class">
         <h3>Classe e especialização</h3>
         <div className="character-rule-group-fields">
-        <label>
-          Classe
-        <select
-          name="classSelector"
-          value={classRuleId}
-          onChange={(event) => {
-            setClassRuleId(event.target.value);
-            setSubclassRuleId("");
-          }}
-          disabled={!catalog}
-        >
-          <option value="">{catalog ? "Selecione uma classe" : error ? "Catálogo indisponível" : "Carregando catálogo…"}</option>
-          {classes.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        </label>
-        {subclasses.length > 0 && (
-        <label>
-          {selectedClass?.specializationLabel || "Subclasse"}
-          <select
-            name="subclassSelector"
-            value={subclassRuleId}
-            onChange={(event) => setSubclassRuleId(event.target.value)}
-            required={Boolean(selectedClass && effectiveLevel >= (selectedClass.subclassLevel || 99))}
-          >
-            <option value="">
-              {effectiveLevel < (selectedClass?.subclassLevel || 99)
-                ? "Disponível mais tarde"
-                : "Selecione uma opção"}
-            </option>
-            {subclasses.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
+          <label>
+            Classe
+            <select
+              name="classSelector"
+              value={classValue}
+              onChange={(event) => {
+                setClassRuleId(event.target.value);
+                setSubclassRuleId("");
+              }}
+              disabled={!catalog}
+            >
+              <option value="">
+                {catalog
+                  ? "Selecione uma classe"
+                  : error
+                    ? "Catálogo indisponível"
+                    : "Carregando catálogo…"}
               </option>
-            ))}
-          </select>
-        </label>
-        )}
+              {legacyClass && (
+                <option value={legacyClass.id}>{legacyClass.name}</option>
+              )}
+              {classes.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {subclasses.length > 0 && (
+            <label>
+              {selectedClass?.specializationLabel || "Subclasse"}
+              <select
+                name="subclassSelector"
+                value={selectedSubclass?.id || ""}
+                onChange={(event) => setSubclassRuleId(event.target.value)}
+                required={Boolean(
+                  selectedClass &&
+                  effectiveLevel >= (selectedClass.subclassLevel || 99),
+                )}
+              >
+                <option value="">
+                  {effectiveLevel < (selectedClass?.subclassLevel || 99)
+                    ? "Disponível mais tarde"
+                    : "Selecione uma opção"}
+                </option>
+                {subclasses.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
       <div className="character-rule-group character-rule-group--history">
         <h3>História e personalidade</h3>
         <div className="character-rule-group-fields">
-        <label>
-          Antecedente
-        <select
-          name="backgroundSelector"
-          value={backgroundRuleId}
-          onChange={(event) => setBackgroundRuleId(event.target.value)}
-          disabled={!catalog}
-        >
-          <option value="">{catalog ? "Selecione um antecedente" : error ? "Catálogo indisponível" : "Carregando catálogo…"}</option>
-          {backgrounds.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        </label>
-        <label>
-          Tendência
-        <select
-          name="alignmentSelector"
-          value={alignmentRuleId}
-          onChange={(event) => setAlignmentRuleId(event.target.value)}
-          disabled={!catalog}
-        >
-          <option value="">{catalog ? "Não definida" : error ? "Catálogo indisponível" : "Carregando catálogo…"}</option>
-          {alignments.map((item) => (
-            <option value={item.id} key={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        </label>
-        <label>
-          Família de origem
-          <input name="originFamily" defaultValue={familyValue} placeholder="Opcional" />
-        </label>
+          <label>
+            Antecedente
+            <select
+              name="backgroundSelector"
+              value={backgroundRuleId}
+              onChange={(event) => setBackgroundRuleId(event.target.value)}
+              disabled={!catalog}
+            >
+              <option value="">
+                {catalog
+                  ? "Selecione um antecedente"
+                  : error
+                    ? "Catálogo indisponível"
+                    : "Carregando catálogo…"}
+              </option>
+              {backgrounds.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Tendência
+            <select
+              name="alignmentSelector"
+              value={alignmentRuleId}
+              onChange={(event) => setAlignmentRuleId(event.target.value)}
+              disabled={!catalog}
+            >
+              <option value="">
+                {catalog
+                  ? "Não definida"
+                  : error
+                    ? "Catálogo indisponível"
+                    : "Carregando catálogo…"}
+              </option>
+              {alignments.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
-      {choiceGroups.length > 0 && (
-        <section
-          className="character-choice-groups"
-          aria-label="Escolhas do personagem"
-        >
-          <h3>Escolhas do personagem</h3>
-          {choiceGroups.map((group) => (
-            <fieldset key={group.id}>
-              <legend>
-                {group.name} · {choices[group.id]?.length || 0} de{" "}
-                {group.minSelections === group.maxSelections
-                  ? group.maxSelections
-                  : `${group.minSelections}–${group.maxSelections}`}
-              </legend>
-              {group.options.map((option) => (
-                <label key={option.id}>
-                  <input
-                    type={group.maxSelections === 1 ? "radio" : "checkbox"}
-                    name={`choice-${group.id}`}
-                    checked={(choices[group.id] || []).includes(option.id)}
-                    onChange={() => updateChoice(group, option.id)}
-                  />
-                  {option.name}
-                </label>
-              ))}
-            </fieldset>
-          ))}
-        </section>
-      )}
       <input
         type="hidden"
         name="ruleDisplaySpecies"

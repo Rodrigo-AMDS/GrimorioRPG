@@ -70,6 +70,37 @@ enum ItemSource {
   MANUAL
 }
 
+enum ItemCategory {
+  WEAPON
+  ARMOR
+  SHIELD
+  AMMUNITION
+  POTION
+  SCROLL
+  DOCUMENT
+  TOOL
+  EQUIPMENT
+  CLOTHING_ACCESSORY
+  FOOD_DRINK
+  MATERIAL_COMPONENT
+  TREASURE
+  KEY
+  MISCELLANEOUS
+}
+
+enum ItemFeature {
+  MAGICAL
+  CONSUMABLE
+  EQUIPPABLE
+  STACKABLE
+  ATTUNEMENT_REQUIRED
+  CURSED
+  HAS_CHARGES
+  LINKED_ABILITIES
+  HIDDEN_INFORMATION
+  NARRATIVE_OBJECT
+}
+
 enum InventoryItemKind {
   WEAPON
   ARMOR
@@ -683,14 +714,27 @@ model ItemTemplate {
   description String? @db.Text
   rarity      String?
   kind        InventoryItemKind @default(GEAR)
+  category    ItemCategory @default(EQUIPMENT)
   imageAssetId String? @db.Uuid
+  weight      Float?
+  valueInCopper Int?
   effectsConfig Json?
   campaign    Campaign @relation(fields: [campaignId], references: [id])
   image       Asset? @relation(fields: [imageAssetId], references: [id])
   instances   ItemInstance[]
   attachments ItemAttachment[]
+  features    ItemTemplateFeature[]
   @@index([campaignId])
   @@map("item_templates")
+}
+
+model ItemTemplateFeature {
+  itemTemplateId String @db.Uuid
+  feature        ItemFeature
+  itemTemplate   ItemTemplate @relation(fields: [itemTemplateId], references: [id], onDelete: Cascade)
+  @@id([itemTemplateId, feature])
+  @@index([feature])
+  @@map("item_template_features")
 }
 
 model ItemInstance {

@@ -45,7 +45,7 @@ export default async function MasterSectionPage({ params }: { params: Promise<{ 
   const latestSessions = section === "comando" || section === "sessoes" ? await prisma.session.findMany({ where: { campaignId: id }, take: 4, orderBy: { startedAt: "desc" } }) : [];
   const items = section === "arsenal" ? await prisma.itemTemplate.findMany({ where: { campaignId: id }, take: 8, orderBy: { name: "asc" } }) : [];
   const maps = section === "cartografia" ? await prisma.gameMap.findMany({ where: { campaignId: id }, take: 8, orderBy: { name: "asc" } }) : [];
-  const characters = section === "personagens" ? await prisma.character.findMany({ where: { campaignId: id }, take: 12, orderBy: { name: "asc" } }) : [];
+  const characters = section === "personagens" ? await prisma.character.findMany({ where: { campaignId: id }, select: { id: true, name: true, species: true, className: true, level: true }, take: 12, orderBy: { name: "asc" } }) : [];
   const nodes = section === "cronicas" ? await prisma.narrativeNode.findMany({ where: { campaignId: id }, take: 10, orderBy: { title: "asc" } }) : [];
   const featureEntries = section === "habilidades" ? await prisma.featureCatalogEntry.findMany({ where: { campaignId: id }, orderBy: [{ kind: "asc" }, { level: "asc" }, { name: "asc" }] }) : [];
 

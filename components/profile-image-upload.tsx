@@ -19,11 +19,12 @@ export function ProfileImageUpload({ imageId, name, saveImage }: { imageId: stri
     startTransition(async () => { await saveImage(data); });
   };
   const imageSource = preview || (imageId ? `/api/assets/${imageId}` : null);
-  return <div className="identity-totem" aria-busy={imageSource ? imageState === "loading" : undefined}>
-    {imageSource && imageState !== "error" ? <img src={imageSource} alt={`Retrato de ${name}`} loading="eager" fetchPriority="high" decoding="async" onLoad={() => setImageState("loaded")} onError={() => setImageState("error")} /> : <span aria-label="Retrato não disponível">✦</span>}
-    <label className="totem-upload" title={pending ? "Salvando retrato" : "Importar retrato"} aria-label={pending ? "Salvando retrato" : "Importar retrato"}>
-      <span aria-hidden="true">{pending ? "…" : "↥"}</span>
-      <b className="sr-only">{pending ? "Salvando retrato" : "Importar retrato"}</b>
+  const hasImage = Boolean(imageSource && imageState !== "error");
+  return <div className={`identity-totem${hasImage ? " identity-totem--filled" : " identity-totem--empty"}`} aria-busy={imageSource ? imageState === "loading" : undefined}>
+    {hasImage ? <img src={imageSource!} alt={`Retrato de ${name}`} loading="eager" fetchPriority="high" decoding="async" onLoad={() => setImageState("loaded")} onError={() => setImageState("error")} /> : <div className="totem-empty-state"><span aria-hidden="true">▧</span><b>Adicionar retrato</b></div>}
+    <label className="totem-upload" title={pending ? "Salvando retrato" : hasImage ? "Alterar retrato" : "Adicionar retrato"} aria-label={pending ? "Salvando retrato" : hasImage ? "Alterar retrato" : "Adicionar retrato"}>
+      <span aria-hidden="true">{pending ? "…" : hasImage ? "✎" : "+"}</span>
+      <b className="sr-only">{pending ? "Salvando retrato" : hasImage ? "Alterar retrato" : "Adicionar retrato"}</b>
       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={upload} disabled={pending} />
     </label>
   </div>;
