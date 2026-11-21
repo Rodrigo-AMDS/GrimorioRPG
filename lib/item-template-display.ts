@@ -46,6 +46,7 @@ export function itemTemplateDisplayConfig(config: unknown): JsonRecord {
     armorClass: first(armor.baseArmorClass, shield.armorClassBonus, base.armorClass),
     armorCategory: first(armor.category, base.armorCategory),
     armorStrengthRequirement: first(armor.strengthRequirement, base.armorStrengthRequirement),
+    armorBonus: first(armor.armorBonus, base.armorBonus),
     armorStealthDisadvantage:
       armor.stealthDisadvantage === true || base.armorStealthDisadvantage === true,
     armorDexterityMode: first(armor.dexterityMode, base.armorDexterityMode),

@@ -6,9 +6,78 @@
 
 - Planejadas: 1
 - Em andamento: 0
-- Em validação: 18
-- Concluídas: 33
+- Em validação: 20
+- Concluídas: 34
 - Canceladas: 1
+
+<a id="per-077"></a>
+
+## [x] PER-077 — Corrigir gerenciamento de itens empilháveis e consumíveis
+
+- **Status:** Concluída
+- **Origem:** correção solicitada para itens empilháveis, incluindo a refatoração visual anterior do modal de consumíveis.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** compartilhar o gerenciamento de estoque entre consumíveis e itens empilháveis, preservando a separação entre descartar unidades e remover o registro do inventário.
+- **Escopo:** controle segmentado Consumir/Usar/Adicionar/Descartar, seletor de quantidade compartilhado, ação única para a operação ativa, destaque do estoque, confirmação de descarte e remoção completa, layout responsivo com rolagem interna.
+- **Critérios de aceite:** somente uma operação aparece ativa; consumíveis exibem `Consumir` e empilháveis não consumíveis exibem `Usar`; a quantidade e o botão mudam conforme a operação; nenhuma ação ultrapassa o modal; o item continua no inventário ao ajustar unidades; remoção completa permanece separada e confirmada; equipamentos comuns não exibem o gerenciamento de estoque.
+- **Implementação:** `isQuantityManagedItem` reconhece consumíveis, munições e itens com `STACKABLE`; `assignFromArsenal` incrementa a instância existente e preserva a quantidade enviada. Usar, adicionar, descartar e ajuste validam o mesmo tipo gerenciável. O modal usa a seção `Estoque do personagem` com tabs exclusivas, um único stepper e um único botão contextual. A remoção integral foi deslocada para uma área secundária; o fechamento duplicado foi removido. A quantidade continua pertencendo à instância do inventário.
+- **Revisão lógica:** a compatibilidade continua derivada do template, sem alterar o Arsenal. Operações usam ações autorizadas e atualização otimista com rollback; usar/descartar respeitam o saldo, adicionar incrementa a pilha existente e a remoção integral mantém confirmação. O modal limita altura à viewport, usa overflow interno e reorganiza o estoque abaixo de 760 px.
+- **Verificações:** `npm test -- --run` (19 arquivos, 66 testes) passou; `npx tsc --noEmit` passou; `npm run prisma:validate` e `npm run build` passaram anteriormente; `git diff --check` passou com apenas avisos preexistentes de conversão LF/CRLF. No navegador integrado autenticado, a Peça de Ouro passou de 1 para 15, usar 5 deixou 10, adicionar 20 totalizou 30 e o peso foi atualizado; o modal exibiu `Usar / Adicionar / Descartar` com um único controle. A Vareta continuou usando `Consumir`; Cota de Malha, Amuleto e Maça permaneceram funcionais.
+- **Fluxo para validação:** abrir a Vareta de Incenso com 1, 7 e 100 unidades; alternar as três operações; conferir descrição longa, imagem proporcional, ausência de overflow e um único Fechar; executar uma sequência de quantidade, recarregar e verificar persistência; confirmar que itens não consumíveis e a Maça não exibem regressão.
+- **Validação do usuário:** aceita em 21/11/2026.
+- **Commit:** será registrado no commit local desta entrega.
+
+<a id="per-074"></a>
+
+## [ ] PER-074 — Corrigir equipamento de armaduras corporais
+
+- **Status:** Em validação
+- **Origem:** correção solicitada para a Cota de Malha não aparecer no slot Armadura.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** reconhecer armaduras cadastradas pela categoria universal `ARMOR` como equipamento corporal, mantendo a instância no inventário e persistindo equipar, substituir, desequipar e recarregar.
+- **Escopo:** compatibilidade compartilhada entre modal, arraste e action do servidor; conflito único do slot `CHEST`; confirmação de substituição; testes de regra; preservação dos conjuntos de armas, escudos e demais slots.
+- **Não inclui:** uma fórmula parcial de CA por equipamento. O cálculo automático deve ser implementado em uma dependência própria quando sua especificação e modificadores estiverem definidos.
+- **Critérios de aceite:** Cota de Malha oferece ação clara `Equipar`; ocupa `ARMADURA` com imagem/nome, muda para `Equipado`, permanece após recarga, volta à mochila ao desequipar e substitui outra armadura corporal com confirmação; requisito de Força não bloqueia o fluxo; Maça e conjuntos de armas continuam funcionando.
+- **Causa raiz:** `itemEquipmentSlots()` considerava apenas `effectsConfig.slot`, enquanto a Cota de Malha persistia a categoria universal `ARMOR` e os dados aninhados de armadura. O modal conseguia exibir CA 16, tipo, Força, furtividade e peso, mas não derivava nenhum destino para `CHEST`; por isso nenhuma ação de equipamento era renderizada.
+- **Implementação:** `ARMOR` universal agora deriva `CHEST`, `SHIELD` continua derivando mãos secundárias, a mesma compatibilidade é usada no modal, arraste e action protegida do servidor, e o rótulo passou a ser `Equipar armadura`. A transação existente continua limpando somente conflitos do slot e atualizando a mesma instância; requisito de Força não é bloqueio. A spec registra a dependência pendente do cálculo integral de CA.
+- **Revisão lógica:** sessão, acesso `manage`, campanha, personagem, instância e compatibilidade continuam validados no servidor; equipar não remove nem duplica a instância; substituição limpa somente `CHEST` e preserva o item anterior na mochila; desequipar limpa `equipped/equippedSlot`; a atualização otimista fecha a inspeção e restaura snapshot em erro; a recarga lê o estado persistido. A CA atual permanece override/automação-base e não soma 16 improvisadamente.
+- **Verificações:** `npm test -- --run` (17 arquivos, 54 testes) passou; `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `npm run build` passou; `git diff --check` passou com avisos preexistentes LF/CRLF. No navegador integrado, login já autenticado da conta de teste reproduziu a Cota de Malha no inventário, exibiu `Equipar armadura`, equipou com confirmação do servidor, mostrou `ARMADURA Cota de Malha` e `Equipado`, recarregou mantendo o slot e desequipou retornando `Disponível`; a Maça permaneceu na mão principal do Conjunto 1. A substituição foi coberta pelo teste de estado/conflito e pela confirmação já existente no fluxo, mas não foi executada com uma segunda instância no banco para evitar criar e depois excluir dado de teste durante a homologação.
+- **Fluxo para validação:** na ficha Blanca, abrir Equipamento, selecionar Cota de Malha, equipar, conferir slot/estado/imagem/nome, recarregar, desequipar, adicionar uma segunda armadura apenas para testar a confirmação de substituição e confirmar que a Maça permanece no conjunto ativo; conferir também que a CA não muda para 16 sem o motor de cálculo completo.
+- **Commit:** a definir após aceite.
+
+<a id="per-075"></a>
+
+## [ ] PER-075 — Derivar CA pelo equipamento e remover itens do inventário
+
+- **Status:** Em validação
+- **Origem:** correção consolidada sobre CA da Cota de Malha e administração do inventário.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** calcular a CA a partir dos equipamentos realmente equipados e permitir remoção inteira ou parcial de instâncias do personagem, sem alterar o Arsenal.
+- **Escopo:** fórmula D&D 5e 2014 para sem armadura/armadura leve/média/pesada/escudo; atualização imediata e após recarga; confirmação e remoção parcial/total; desequipamento implícito e peso; preservação de autorização e instância.
+- **Não inclui:** defesa sem armadura ou bônus mágicos não estruturados sem fonte persistida aprovada; não substituir overrides legítimos por uma fórmula arbitrária.
+- **Critérios de aceite:** Cota de Malha exibe CA 16 ao equipar e retorna à fórmula sem armadura ao desequipar; substituição e recarga permanecem consistentes; Mestre remove itens equipados/disponíveis e quantidades parciais; Arsenal permanece intacto; não há duplicação.
+- **Verificações:** `npm test -- --run` (18 arquivos, 61 testes) passou; `npx tsc --noEmit` passou; `npm run prisma:validate` passou; `npm run build` passou; `git diff --check` passou. No navegador integrado, Cota de Malha foi equipada/desequipada/reequipada e recarregada; a CA atualizou imediatamente entre 10 e 16, com escudo equipado permaneceu em 18, sem somar a CA-base duas vezes; Maça permaneceu no conjunto ativo. A remoção foi exercitada até a confirmação do registro temporário, mas não confirmada para preservar a regra de confirmação destrutiva da automação.
+- **Revisão lógica:** a action de remoção valida sessão, acesso `manage`, campanha, personagem e instância; remoção total deleta apenas `ItemInstance`, remoção parcial decrementa a mesma instância e, se equipada, limpa `equipped/equippedSlot` antes de atualizar o peso; ItemTemplate/Arsenal não é tocado. Equipamento e CA usam atualização otimista com rollback em erro e a recarga lê o estado persistido. A confirmação destrutiva do registro temporário continua pendente de aceite explícito.
+- **Fluxo para validação:** testar no navegador com a conta de teste: equipar/desequipar/recarregar Cota de Malha, remover arma, item equipado, pilha parcial e pilha inteira, conferir Arsenal, peso e ausência de duplicatas.
+- **Commit:** a definir após aceite.
+
+<a id="per-076"></a>
+
+## [ ] PER-076 — Associar equipamentos equipáveis aos slots da ficha
+
+- **Status:** Em validação
+- **Origem:** Amuleto Sagrado de Ilmater equipável no Arsenal sem destino compatível para o slot Amuleto.
+- **Specs afetadas:** [Ficha do aventureiro](../spec/screens/character-sheet.md) e [Segurança e dados](../spec/system/security-and-data.md).
+- **Objetivo:** tornar a compatibilidade entre itens equipáveis e slots explícita, genérica e persistida, sem usar nome ou descrição como regra mecânica.
+- **Escopo:** campo estruturado `compatibleSlots` no cadastro do Arsenal; normalização segura de legados; uso compartilhado no modal, drag-and-drop e action autorizada; conflito e substituição preservando a instância; validação do amuleto e preservação de armas, escudos e armaduras.
+- **Não inclui:** bônus automático de CA, atributos, dano, resistência ou foco de conjuração; `compatibleSlots` apenas determina destino de equipamento.
+- **Critérios de aceite:** marcar `Equipável` revela `Slots compatíveis`; Amuleto Sagrado de Ilmater persiste `NECK`, oferece `Equipar em amuleto`, aparece com imagem/nome em `AMULETO`, muda para `Equipado`, pode ser desequipado, permanece após recarga e substitui outro amuleto mediante confirmação; Arsenal e inventário continuam sendo modelos/instâncias distintos.
+- **Causa raiz:** `itemEquipmentSlots()` só lia `effectsConfig.slot` e regras de categoria de armadura/escudo; o item de categoria `EQUIPMENT` armazenava tipo e propriedade mecânica, mas não havia destino estruturado para `NECK`, então o modal não renderizava uma ação de equipar.
+- **Implementação:** o schema JSON versionado aceita `compatibleSlots`; o cadastro persiste apenas slots enum válidos quando `EQUIPPABLE` está marcado; a regra compartilhada prioriza a lista explícita e mantém fallbacks legados estruturados (incluindo subtipo de amuleto/símbolo sagrado, sem consultar nome/descrição). Rótulos e localização agora traduzem `NECK`, anéis e demais slots; nenhum efeito mecânico é inferido da compatibilidade.
+- **Revisão lógica:** a action do servidor continua exigindo sessão, acesso `manage`, campanha, personagem, instância pertencente e slot compatível antes da transação; conflitos são limpos no mesmo conjunto sem apagar instâncias. A atualização otimista e rollback do quadro continuam compartilhando a mesma regra; desequipar limpa somente `equipped/equippedSlot`; recarga lê o valor persistido no template e a instância permanece no inventário. Maça, escudo, Cota de Malha e conjuntos de armas mantêm suas regras existentes.
+- **Verificações:** `npm test -- --run tests/equipment-rules.test.ts` (8 testes passou); `npx tsc --noEmit` passou. No navegador integrado, com `teste`/`teste`, o Arsenal exibiu o campo `Slots compatíveis`; `NECK` foi salvo no Amuleto Sagrado de Ilmater, a instância foi adicionada ao inventário, equipou imediatamente no slot `AMULETO`, permaneceu após recarga, foi desequipada e reequipada; imagem/nome, Maça, escudo, Cota de Malha, CA 18 (16 + escudo +2) e carga permaneceram coerentes.
+- **Fluxo para validação:** editar um item equipável e selecionar um ou mais slots; conferir o amuleto na ficha, testar equipar/desequipar/reequipar e recarregar; testar substituição com outro amuleto criado para validação; conferir que nenhuma propriedade mecânica foi criada e que Maça, escudo e armadura continuam nos slots atuais.
+- **Commit:** a definir após aceite.
 
 <a id="per-073"></a>
 

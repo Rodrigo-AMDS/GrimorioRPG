@@ -23,4 +23,17 @@ describe("equipamento otimista", () => {
       { id: "helm", equippedSlot: "HEAD" }
     ]);
   });
+
+  it("substitui uma única armadura corporal sem remover a instância anterior", () => {
+    const items = [
+      { id: "chainmail", equippedSlot: "CHEST" },
+      { id: "plate", equippedSlot: null },
+      { id: "mace", equippedSlot: "PRIMARY_MAIN" },
+    ];
+    expect(updateEquippedItems(items, "plate", "CHEST")).toEqual([
+      { id: "chainmail", equippedSlot: null },
+      { id: "plate", equippedSlot: "CHEST" },
+      { id: "mace", equippedSlot: "PRIMARY_MAIN" },
+    ]);
+  });
 });

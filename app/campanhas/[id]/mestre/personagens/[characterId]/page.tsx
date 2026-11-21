@@ -28,6 +28,8 @@ import { CharacterAbilityGrid } from "@/components/character-ability-grid";
 import { CharacterRuleSelectors } from "@/components/character-rule-selectors";
 import { getCharacterRuleAutomation } from "@/lib/rule-automation";
 import type { AutomaticRuleFeature } from "@/lib/rule-automation";
+import { calculateArmorClass } from "@/lib/armor-class";
+import { isQuantityManagedItem } from "@/lib/inventory-item-rules";
 
 export default async function CharacterEditor({
   params,
@@ -75,6 +77,13 @@ export default async function CharacterEditor({
         level: true,
         baseStats: true,
         overrides: true,
+        items: {
+          where: { equippedSlot: { not: null } },
+          select: {
+            equippedSlot: true,
+            template: { select: { kind: true, effectsConfig: true } },
+          },
+        },
         resources: {
           select: {
             id: true,
@@ -101,11 +110,12 @@ export default async function CharacterEditor({
     }),
   ]);
   if (!character) notFound();
-  const [ruleAutomation, concentrationRows] = await Promise.all([getCharacterRuleAutomation(id, characterId), prisma.$queryRaw<
-    Array<{ id: string; spellName: string; startedAt: Date }>
-  >(
-    Prisma.sql`SELECT "id", "spellName", "startedAt" FROM "character_concentrations" WHERE "characterId" = CAST(${character.id} AS uuid) LIMIT 1`,
-  )]);
+  const [ruleAutomation, concentrationRows] = await Promise.all([
+    getCharacterRuleAutomation(id, characterId),
+    prisma.$queryRaw<Array<{ id: string; spellName: string; startedAt: Date }>>(
+      Prisma.sql`SELECT "id", "spellName", "startedAt" FROM "character_concentrations" WHERE "characterId" = CAST(${character.id} AS uuid) LIMIT 1`,
+    ),
+  ]);
   const initialConcentration = concentrationRows[0] || null;
   const stats = (
     character.baseStats && typeof character.baseStats === "object"
@@ -128,8 +138,15 @@ export default async function CharacterEditor({
     !Array.isArray(character.overrides)
       ? (character.overrides as Record<string, unknown>)
       : {};
-  const armorClass =
-    typeof sheetValues.armorClass === "number" ? sheetValues.armorClass : ruleAutomation?.armorClass ?? null;
+  const armorClass = calculateArmorClass({
+    dexterity: abilityScores.dexterity,
+    override: sheetValues.armorClass,
+    items: character.items.map((item) => ({
+      kind: item.template?.kind || "GEAR",
+      equippedSlot: item.equippedSlot,
+      effectsConfig: item.template?.effectsConfig,
+    })),
+  });
   const portraitUrl =
     character.overrides &&
     typeof character.overrides === "object" &&
@@ -165,8 +182,12 @@ export default async function CharacterEditor({
             return {};
           }
         });
-      const conditionSheet = submittedSheets.find((value) => !Array.isArray(value.equipment));
-      const equipmentSheet = submittedSheets.find((value) => Array.isArray(value.equipment));
+      const conditionSheet = submittedSheets.find(
+        (value) => !Array.isArray(value.equipment),
+      );
+      const equipmentSheet = submittedSheets.find((value) =>
+        Array.isArray(value.equipment),
+      );
       if (conditionSheet) sheet = conditionSheet;
       if (equipmentSheet) sheet.equipment = equipmentSheet.equipment;
       ruleChoices = JSON.parse(parsed.data.ruleChoicesJson);
@@ -179,7 +200,10 @@ export default async function CharacterEditor({
       String(
         formData.get("ruleDisplayAlignment") || formData.get("alignment") || "",
       ).trim() || null;
-    if (!("originFamily" in sheet) && typeof sheetValues.originFamily === "string") {
+    if (
+      !("originFamily" in sheet) &&
+      typeof sheetValues.originFamily === "string"
+    ) {
       sheet.originFamily = sheetValues.originFamily;
     }
     const persistedFeatures =
@@ -292,10 +316,10 @@ export default async function CharacterEditor({
     );
     const template = await prisma.itemTemplate.findFirst({
       where: { id: templateId, campaignId: id },
-      select: { id: true, kind: true },
+      select: { id: true, kind: true, effectsConfig: true },
     });
     if (!template) return;
-    if (template.kind === "CONSUMABLE") {
+    if (isQuantityManagedItem(template)) {
       const existing = await prisma.itemInstance.findFirst({
         where: {
           ownerCharacterId: characterId,
@@ -419,11 +443,19 @@ export default async function CharacterEditor({
         id: instanceId,
         ownerCharacterId: characterId,
         owner: { campaignId: id },
-        template: { kind: "CONSUMABLE" },
       },
-      select: { id: true, quantity: true },
+      select: {
+        id: true,
+        quantity: true,
+        template: { select: { kind: true, effectsConfig: true } },
+      },
     });
-    if (!instance || instance.quantity < amount) return { ok: false };
+    if (
+      !instance ||
+      !isQuantityManagedItem(instance.template) ||
+      instance.quantity < amount
+    )
+      return { ok: false };
     if (instance.quantity === amount)
       await prisma.itemInstance.delete({ where: { id: instance.id } });
     else
@@ -433,6 +465,53 @@ export default async function CharacterEditor({
       });
     revalidatePath(`/campanhas/${id}/mestre/personagens/${characterId}`);
     return { ok: true };
+  }
+  async function addItemQuantity(formData: FormData) {
+    "use server";
+    const actor = await currentSession();
+    if (!actor) redirect("/entrar");
+    const instanceId = String(formData.get("instanceId") || "");
+    const amount = Number(formData.get("amount") || 0);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 999999)
+      return { ok: false };
+    const access = await prisma.campaign.findUnique({
+      where: { id },
+      include: {
+        members: {
+          where: { userId: actor.userId },
+          select: { role: true, isActive: true },
+        },
+      },
+    });
+    if (!access) notFound();
+    requireCampaignAccess(
+      {
+        campaignId: id,
+        userId: actor.userId,
+        ownerId: access.ownerId,
+        membership: access.members[0],
+      },
+      "manage",
+    );
+    const instance = await prisma.itemInstance.findFirst({
+      where: {
+        id: instanceId,
+        ownerCharacterId: characterId,
+        owner: { campaignId: id },
+      },
+      select: {
+        id: true,
+        template: { select: { kind: true, effectsConfig: true } },
+      },
+    });
+    if (!instance || !isQuantityManagedItem(instance.template))
+      return { ok: false };
+    const result = await prisma.itemInstance.updateMany({
+      where: { id: instance.id, ownerCharacterId: characterId },
+      data: { quantity: { increment: amount } },
+    });
+    revalidatePath(`/campanhas/${id}/mestre/personagens/${characterId}`);
+    return { ok: result.count === 1 };
   }
   async function discardItem(formData: FormData) {
     "use server";
@@ -469,24 +548,32 @@ export default async function CharacterEditor({
       select: {
         id: true,
         quantity: true,
-        template: { select: { kind: true } },
+        equippedSlot: true,
+        template: { select: { kind: true, effectsConfig: true } },
       },
     });
     if (
       !instance ||
       instance.quantity < amount ||
-      (instance.template?.kind !== "CONSUMABLE" && amount !== 1)
+      !instance.template ||
+      (!isQuantityManagedItem(instance.template) && amount !== 1)
     )
       return { ok: false };
     if (
       instance.quantity === amount ||
-      instance.template?.kind !== "CONSUMABLE"
+      !instance.template ||
+      !isQuantityManagedItem(instance.template)
     )
       await prisma.itemInstance.delete({ where: { id: instance.id } });
     else
       await prisma.itemInstance.update({
         where: { id: instance.id },
-        data: { quantity: { decrement: amount } },
+        data: {
+          quantity: { decrement: amount },
+          ...(instance.equippedSlot
+            ? { equipped: false, equippedSlot: null }
+            : {}),
+        },
       });
     revalidatePath(`/campanhas/${id}/mestre/personagens/${characterId}`);
     return { ok: true };
@@ -527,12 +614,13 @@ export default async function CharacterEditor({
       select: {
         id: true,
         quantity: true,
-        template: { select: { kind: true } },
+        template: { select: { kind: true, effectsConfig: true } },
       },
     });
     if (
       !instance ||
-      (instance.template?.kind !== "CONSUMABLE" && quantity !== 1)
+      !instance.template ||
+      (!isQuantityManagedItem(instance.template) && quantity !== 1)
     )
       return { ok: false };
     if (quantity === 0)
@@ -692,9 +780,20 @@ export default async function CharacterEditor({
                         subclassRuleId: character.subclassRuleId,
                         background: character.background,
                         backgroundRuleId: character.backgroundRuleId,
-                        alignment: typeof sheetValues.alignment === "string" ? sheetValues.alignment : "",
+                        alignment:
+                          typeof sheetValues.alignment === "string"
+                            ? sheetValues.alignment
+                            : "",
                         alignmentRuleId: character.alignmentRuleId,
-                        ruleChoices: sheetValues.ruleChoices && typeof sheetValues.ruleChoices === "object" && !Array.isArray(sheetValues.ruleChoices) ? sheetValues.ruleChoices as Record<string, string[]> : {},
+                        ruleChoices:
+                          sheetValues.ruleChoices &&
+                          typeof sheetValues.ruleChoices === "object" &&
+                          !Array.isArray(sheetValues.ruleChoices)
+                            ? (sheetValues.ruleChoices as Record<
+                                string,
+                                string[]
+                              >)
+                            : {},
                       }}
                       level={character.level}
                     />
@@ -735,10 +834,17 @@ export default async function CharacterEditor({
                     campaignId={id}
                     characterId={characterId}
                     armorClass={armorClass}
+                    armorClassOverride={
+                      typeof sheetValues.armorClass === "number"
+                        ? sheetValues.armorClass
+                        : null
+                    }
+                    dexterity={abilityScores.dexterity}
                     assignFromArsenal={assignFromArsenal}
                     equipItem={equipItem}
                     unequipItem={unequipItem}
                     useConsumable={useConsumable}
+                    addItemQuantity={addItemQuantity}
                     discardItem={discardItem}
                     adjustItemQuantity={adjustItemQuantity}
                     saveEquipmentImage={saveEquipmentImage}
@@ -780,10 +886,13 @@ async function EquipmentSection({
   campaignId,
   characterId,
   armorClass,
+  armorClassOverride,
+  dexterity,
   assignFromArsenal,
   equipItem,
   unequipItem,
   useConsumable,
+  addItemQuantity,
   discardItem,
   adjustItemQuantity,
   saveEquipmentImage,
@@ -791,10 +900,13 @@ async function EquipmentSection({
   campaignId: string;
   characterId: string;
   armorClass: number | null;
+  armorClassOverride: number | null;
+  dexterity: number;
   assignFromArsenal: VoidAction;
   equipItem: EquipmentAction;
   unequipItem: EquipmentAction;
   useConsumable: EquipmentAction;
+  addItemQuantity: EquipmentAction;
   discardItem: EquipmentAction;
   adjustItemQuantity: EquipmentAction;
   saveEquipmentImage: VoidAction;
@@ -887,11 +999,14 @@ async function EquipmentSection({
       equipItem={equipItem}
       unequipItem={unequipItem}
       useConsumable={useConsumable}
+      addItemQuantity={addItemQuantity}
       discardItem={discardItem}
       adjustItemQuantity={adjustItemQuantity}
       bodyImageId={equipment.equipmentImage?.id || null}
       saveEquipmentImage={saveEquipmentImage}
       armorClass={armorClass}
+      armorClassOverride={armorClassOverride}
+      dexterity={dexterity}
     />
   );
 }
