@@ -10,6 +10,92 @@
 - Concluídas: 34
 - Canceladas: 1
 
+<a id="per-083"></a>
+
+## [ ] PER-083 — Refatorar cadastro de habilidades, magias e recursos
+
+- **Status:** Em validação
+- **Origem:** refatoração solicitada para o modal de criação e edição do catálogo de Habilidades.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** tornar o formulário dinâmico por tipo, estruturar propriedades de magias e recursos e manter persistência compatível com os vínculos existentes.
+- **Critérios de aceite:** campos exclusivos aparecem somente no tipo correspondente; componentes, nível, escola, recuperação, classes e requisitos usam controles adequados; modal tem cabeçalho/rodapé fixos e área central rolável; criação e edição carregam e persistem os campos sem apagar dados silenciosamente nem duplicar definições.
+- **Revisão lógica:** o modal continua usando as rotas autenticadas existentes, mantendo `campaignId`, `entryId`, deduplicação por campanha/tipo/nome e vínculos no servidor. Os campos estruturados são normalizados no cliente e persistidos no JSON `rules`; edição copia os valores existentes, troca de tipo confirma antes de ocultar dados específicos e falhas mantêm o modal aberto com o erro. Não houve alteração de schema, migração ou relação de personagens.
+- **Verificações:** `npx tsc --noEmit` passou; `npm test` passou com 19 arquivos e 66 testes; `npm run build` passou com compilação TypeScript e geração das 15 páginas; `git diff --check` passou. No navegador integrado autenticado, o modal foi conferido com Habilidade, Magia e Recurso: seções dinâmicas, nível 0–9, escolas, componentes V/S/M, material, concentração, ritual, classes, usos/recuperação, requisitos, descrição e rodapé fixo ficaram acessíveis em viewport estreita; a edição carregou a definição existente e os efeitos persistidos. `npm run lint` continua bloqueado pela ausência pré-existente de `eslint.config.js` exigido pelo ESLint 9.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-082"></a>
+
+## [ ] PER-082 — Refinar grade e lista do catálogo de habilidades
+
+- **Status:** Em validação
+- **Origem:** refinamento visual solicitado para as duas visualizações do catálogo.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** manter o cabeçalho, filtros e identidade aprovados, compactando a lista e estabilizando a grade.
+- **Implementação:** a grade mantém três colunas grandes e recebeu linhas uniformes, espaçamento e ações no canto superior. A lista usa CSS Grid com quatro colunas compartilhadas — habilidade, categoria/nível, detalhes e ações —, separadores discretos, truncamento e adaptação responsiva.
+- **Revisão lógica:** apenas CSS foi alterado nesta entrega; dados, consultas, busca, filtros, ordenação, vínculos e ações existentes permanecem inalterados.
+- **Verificações:** `npm test` passou com 19 arquivos e 66 testes; `npm run build` passou com compilação TypeScript e geração das 15 páginas; `git diff --check` não apontou erros. A inspeção autenticada no navegador integrado confirmou 7 definições, grade em três colunas no desktop já validado, lista compacta em viewport estreita com as colunas Habilidade/Categoria-Nível/Detalhes/Ações, separadores, truncamento e ações à direita. `npm run lint` permanece bloqueado pela ausência pré-existente de `eslint.config.js` exigido pelo ESLint 9.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-081"></a>
+
+## [ ] PER-081 — Alinhar cabeçalho e filtros de Habilidades ao Arsenal
+
+- **Status:** Em validação
+- **Origem:** ajuste de layout solicitado para a parte superior do catálogo.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** manter os cartões e dados aprovados e padronizar cabeçalho, divisória e barra de filtros com o Arsenal.
+- **Implementação:** cabeçalho recebeu duas áreas horizontais, divisória discreta, contador dinâmico e ação principal alinhada. A barra passou a ter contêiner único, altura uniforme de 46 px para pesquisa, selects e alternância, prioridade responsiva para a pesquisa e reorganização sem overflow.
+- **Revisão lógica:** alteração somente visual; regras de pesquisa, filtros, ordenação, dados, vínculos e componentes dos cartões não foram modificados.
+- **Verificações:** registrar comandos e resultados finais após a execução; conferir desktop e viewport estreita no navegador integrado.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-080"></a>
+
+## [ ] PER-080 — Refinamento final dos cartões do catálogo de habilidades
+
+- **Status:** Em validação
+- **Origem:** ajuste visual e auditoria solicitado após a aprovação da base do catálogo.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** preservar a base visual aprovada e organizar a área mecânica dos cartões sem alterar registros ou vínculos.
+- **Implementação:** a auditoria autenticada confirmou 7 definições existentes e os vínculos preservados; as duas Chamas Sagradas continuam distintas por categoria e regras, sem consolidação. Os cartões mantêm três colunas na grade, recebem altura uniforme por linha, descrição limitada a três linhas com quebra natural, área inferior separada para propriedades disponíveis e ações posicionadas no canto superior da área do cartão.
+- **Revisão lógica:** nenhuma escrita de banco, exclusão, mesclagem ou alteração de personagem foi feita. A pesquisa, filtros, contagem, IDs e relações permaneceram inalterados.
+- **Verificações:** auditoria autenticada confirmou 7 definições e 7 vínculos, preservando as duas Chamas Sagradas distintas e as seis magias. `npx tsc --noEmit` passou; `npm test -- --run` passou (19 arquivos, 66 testes); `npm run prisma:validate` passou; `git diff --check` passou. No navegador integrado, grade com três colunas, altura/alinhamento dos cartões, descrição limitada, área mecânica inferior, menu de ações, pesquisa e filtros foram conferidos sem alteração de dados.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-079"></a>
+
+## [ ] PER-079 — Refinar catálogo e auditar duplicidade de habilidades
+
+- **Status:** Em validação
+- **Origem:** refinamento final solicitado após a recuperação dos registros legados.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md).
+- **Objetivo:** confirmar a origem das duas Chamas Sagradas sem consolidar registros incompatíveis e finalizar a barra de ferramentas e os cartões do catálogo.
+- **Implementação:** a auditoria comparou IDs, campanha, categoria, nível, origem, regras, escola, alcance, duração e vínculos. A Chama Sagrada global é `ABILITY`, sem regra mecânica e criada em 21/11; a outra é `SPELL` de nível 0, origem Clérigo, escola Evocação, regras de dano radiante e vínculo legado à ficha Blanca. Não são duplicatas mecânicas; ambas foram preservadas. A pesquisa recebeu altura e alinhamento iguais aos filtros; os cartões deixaram de exibir rótulos técnicos de legado/global e passaram a priorizar propriedades reais; a lista ganhou cabeçalho e colunas visuais, mantendo a grade responsiva.
+- **Revisão lógica:** nenhum registro foi excluído ou consolidado; os seis registros de magia continuam com seus IDs e vínculos. A sétima definição é uma habilidade global distinta da magia legada. Não houve alteração de API, banco, relações, outras telas ou mecânicas.
+- **Verificações:** auditoria autenticada pela API confirmou 7 definições: 6 magias pessoais com vínculos preservados e 1 habilidade global distinta; comparação de categoria, nível, escola, regras, origem, alcance, duração e IDs não justificou consolidação. `npx tsc --noEmit` passou; `npm test -- --run` passou (19 arquivos, 66 testes); `npm run prisma:validate` passou; `git diff --check` passou. No navegador integrado, a pesquisa ficou alinhada aos filtros, a grade e a lista foram conferidas, os cartões exibiram somente propriedades reais e os rótulos técnicos não apareceram na visualização principal.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
+<a id="per-078"></a>
+
+## [ ] PER-078 — Centralizar catálogo de habilidades e integração com fichas
+
+- **Status:** Em validação
+- **Origem:** auditoria solicitada para a biblioteca de habilidades da campanha e sua associação com personagens.
+- **Specs afetadas:** [Catálogo de habilidades](../spec/screens/character-feature-catalog.md), [Ficha do aventureiro](../spec/screens/character-sheet.md).
+- **Objetivo:** manter definições estruturais em um catálogo global por campanha, separadas do estado individual de cada vínculo, e permitir reutilização segura por várias fichas.
+- **Critérios de aceite:** criação feita pela ficha reutiliza ou cria uma única definição global; Biblioteca permite vincular/desvincular sem apagar a definição; edição estrutural fica no catálogo Mestre; catálogo filtra a campanha e impede exclusão enquanto houver vínculos; filtros, cards, detalhe, criação/edição e layout responsivo funcionam sem overflow; estados individuais de preparo/usos permanecem no vínculo.
+- **Implementação:** a rota do catálogo opera por definições globais, deduplicadas por campanha/categoria/nome sem distinção de maiúsculas, com PATCH e exclusão protegida por vínculos. A criação pela ficha reutiliza a definição global dentro de uma transação e faz upsert do vínculo; a nova Biblioteca da ficha vincula somente entradas globais autorizadas. O catálogo Mestre recebeu tela de cards/lista, filtros, detalhe, formulário e contagem de fichas vinculadas. A consulta Mestre foi corrigida para incluir também registros pessoais legados da própria campanha, identificados no detalhe como preservados e não editáveis nessa tela.
+- **Revisão lógica:** a auditoria autenticada da campanha encontrou 7 definições: 1 global e 6 pessoais legadas, todas com vínculo; nenhum registro havia sido excluído. A causa da regressão era o filtro `ownerCharacterId: null` na consulta da tela, não uma migração ou perda de dados. A tela agora retorna os 7 registros sem converter IDs, duplicar definições ou alterar relações; apenas definições globais podem ser criadas/editadas/excluídas no catálogo. Autorização continua validada por campanha, personagem e catálogo; vínculos não duplicam entradas nem removem o item global; edição estrutural não altera estados individuais. Não houve DDL, migração ou alteração de mecânicas.
+- **Verificações:** auditoria pela API autenticada `GET /api/feature-catalog?campaignId=…&scope=all` retornou 7 registros: 1 global e 6 pessoais legados, todos vinculados; a tela Mestre passou a exibir a contagem completa. `npx tsc --noEmit` passou; `npm test -- --run` passou (19 arquivos, 66 testes); `npm run prisma:validate` passou; `git diff --check` passou. No navegador integrado, com `teste`/`teste`, foram conferidos cabeçalho único, busca, filtros, cards/lista, detalhe, vínculo e recarga. Não foram executadas migrações, DDL, `db push`, reset ou banco remoto.
+- **Fluxo para validação:** abrir `/campanhas/[id]/mestre/habilidades`; testar busca, filtros, lista, detalhe e formulário; abrir uma ficha, vincular uma entrada da Biblioteca, desvincular e recarregar; repetir em outra ficha; tentar editar a definição no catálogo; confirmar que exclusão vinculada é bloqueada e que outras campanhas não aparecem.
+- **Validação do usuário:** pendente.
+- **Commit:** a definir após aceite.
+
 <a id="per-077"></a>
 
 ## [x] PER-077 — Corrigir gerenciamento de itens empilháveis e consumíveis

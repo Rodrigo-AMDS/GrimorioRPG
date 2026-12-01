@@ -268,7 +268,12 @@ export function CharacterFeatureCatalog({
       useState<AutomaticFeatureWithUsage[]>(automaticFeatures),
     [automaticCastId, setAutomaticCastId] = useState<string | null>(null),
     [abilityUseTarget, setAbilityUseTarget] =
-      useState<AutomaticFeatureWithUsage | null>(null);
+      useState<AutomaticFeatureWithUsage | null>(null),
+    [libraryOpen, setLibraryOpen] = useState(false),
+    [libraryEntries, setLibraryEntries] = useState<Entry[]>([]),
+    [libraryQuery, setLibraryQuery] = useState(""),
+    [libraryBusy, setLibraryBusy] = useState(false),
+    [libraryError, setLibraryError] = useState("");
   const spells = assignments.filter(
     (item) => item.catalogEntry.kind === "SPELL",
   );
@@ -759,6 +764,54 @@ export function CharacterFeatureCatalog({
       setBusy(false);
     }
   }
+  async function openLibrary() {
+    setLibraryOpen(true);
+    setLibraryError("");
+    if (libraryEntries.length > 0) return;
+    setLibraryBusy(true);
+    try {
+      const response = await fetch(
+        `/api/feature-catalog?campaignId=${campaignId}&scope=library`,
+        { cache: "no-store" },
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setLibraryEntries(result.entries || []);
+    } catch (reason) {
+      setLibraryError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível carregar a biblioteca.",
+      );
+    } finally {
+      setLibraryBusy(false);
+    }
+  }
+  async function linkLibraryEntry(entry: Entry) {
+    setLibraryBusy(true);
+    setLibraryError("");
+    try {
+      const response = await fetch("/api/feature-assignment", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ campaignId, characterId, catalogEntryId: entry.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setAssignments((current) =>
+        current.some((item) => item.catalogEntry.id === entry.id)
+          ? current
+          : [...current, result.assignment],
+      );
+      setLibraryOpen(false);
+    } catch (reason) {
+      setLibraryError(
+        reason instanceof Error ? reason.message : "Não foi possível vincular.",
+      );
+    } finally {
+      setLibraryBusy(false);
+    }
+  }
   async function remove() {
     if (!removeTarget) return;
     setBusy(true);
@@ -823,6 +876,13 @@ export function CharacterFeatureCatalog({
       <header className="personal-features-hero">
         <h2 id="personal-features-title">Habilidades & magia</h2>
         <div className="feature-header-actions">
+          <button
+            className="personal-feature-secondary"
+            type="button"
+            onClick={() => void openLibrary()}
+          >
+            Biblioteca
+          </button>
           <button
             className="personal-feature-create"
             type="button"
@@ -1015,6 +1075,18 @@ export function CharacterFeatureCatalog({
           save={save}
         />
       )}
+      {libraryOpen && (
+        <LibraryPicker
+          entries={libraryEntries}
+          query={libraryQuery}
+          setQuery={setLibraryQuery}
+          busy={libraryBusy}
+          error={libraryError}
+          assignments={assignments}
+          close={() => setLibraryOpen(false)}
+          link={(entry) => void linkLibraryEntry(entry)}
+        />
+      )}
       {detail && (
         <Detail
           assignment={detail}
@@ -1080,6 +1152,55 @@ export function CharacterFeatureCatalog({
         />
       )}
     </section>
+  );
+}
+
+function LibraryPicker({
+  entries,
+  query,
+  setQuery,
+  busy,
+  error,
+  assignments,
+  close,
+  link,
+}: {
+  entries: Entry[];
+  query: string;
+  setQuery: (value: string) => void;
+  busy: boolean;
+  error: string;
+  assignments: Assignment[];
+  close: () => void;
+  link: (entry: Entry) => void;
+}) {
+  const visible = entries.filter((entry) =>
+    `${entry.name} ${entry.description || ""}`
+      .toLocaleLowerCase("pt-BR")
+      .includes(query.toLocaleLowerCase("pt-BR")),
+  );
+  return (
+    <div className="personal-feature-modal-backdrop">
+      <section className="personal-feature-modal feature-library-picker" role="dialog" aria-modal="true" aria-labelledby="feature-library-picker-title">
+        <header className="personal-feature-modal-head">
+          <div>
+            <p className="library-rubric">BIBLIOTECA DA CAMPANHA</p>
+            <h2 id="feature-library-picker-title">Vincular habilidade</h2>
+          </div>
+          <button className="personal-feature-close" type="button" onClick={close} aria-label="Fechar">×</button>
+        </header>
+        <input className="feature-library-picker-search" aria-label="Pesquisar na biblioteca" placeholder="Pesquisar por nome" value={query} onChange={(event) => setQuery(event.target.value)} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {busy && !entries.length ? <p>Carregando biblioteca…</p> : <div className="feature-library-picker-list">
+          {visible.map((entry) => {
+            const linked = assignments.some((item) => item.catalogEntry.id === entry.id);
+            return <article key={entry.id} className="feature-library-picker-item"><div><strong>{entry.name}</strong><small>{entry.kind === "SPELL" ? "Magia" : entry.kind === "RESOURCE" ? "Recurso" : "Habilidade"}{entry.source ? ` · ${entry.source}` : ""}</small></div><button type="button" className="personal-feature-save" disabled={busy || linked} onClick={() => link(entry)}>{linked ? "Vinculada" : "Vincular"}</button></article>;
+          })}
+          {!visible.length && !busy && <p className="personal-feature-empty">Nenhuma definição encontrada.</p>}
+        </div>}
+        <footer><button type="button" className="personal-feature-cancel" onClick={close}>Fechar</button></footer>
+      </section>
+    </div>
   );
 }
 
